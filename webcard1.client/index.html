@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f0e6" />
+    <title>WebCard Invites | دعوات إلكترونية</title>
+    <meta name="description" content="صمّم دعوة عرسك أو مناسبتك على صفحة أنيقة، وشاركها مع ضيوفك برابط واحد." />
+
+    <!-- الأيقونات -->
+    <link rel="icon" href="/icons/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+    <!-- المعاينة لما حدا يبعت رابط الموقع (واتساب، فيسبوك...) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="WebCard Invites" />
+    <meta property="og:title" content="WebCard Invites | دعوات إلكترونية" />
+    <meta property="og:description" content="صمّم دعوة مناسبتك وشاركها مع ضيوفك برابط واحد." />
+    <meta property="og:image" content="/brand/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preload" as="image" href="/brand/logo-full.webp" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet" />
+
+    <style>
+        /* شاشة الترحيب: بتظهر فوراً قبل ما يتحمّل الموقع */
+        html, body {
+            margin: 0;
+            background: #f6f0e6;
+        }
+
+        .splash {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f6f0e6 65%);
+        }
+
+        .splash-logo {
+            width: min(300px, 72vw);
+            height: auto;
+            animation: splash-in .7s ease both, splash-float 3s ease-in-out .7s infinite;
+        }
+
+        .splash-bar {
+            width: 150px;
+            height: 3px;
+            border-radius: 3px;
+            background: #e6dccb;
+            overflow: hidden;
+        }
+
+            .splash-bar i {
+                display: block;
+                width: 40%;
+                height: 100%;
+                border-radius: 3px;
+                background: linear-gradient(90deg, #e3c27a, #9c6f2a);
+                animation: splash-load 1.1s ease-in-out infinite;
+            }
+
+        @keyframes splash-in {
+            from { opacity: 0; transform: translateY(8px) scale(.97); }
+            to { opacity: 1; transform: none; }
+        }
+
+        @keyframes splash-float {
+            50% { transform: translateY(-5px); }
+        }
+
+        @keyframes splash-load {
+            0% { transform: translateX(260%); }
+            100% { transform: translateX(-160%); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root">
+        <div class="splash" aria-label="جاري التحميل">
+            <img class="splash-logo" src="/brand/logo-full.webp" alt="WebCard Invites" width="1000" height="673" />
+            <div class="splash-bar"><i></i></div>
+        </div>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>
