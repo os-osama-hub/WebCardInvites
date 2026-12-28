@@ -60,6 +60,8 @@ export const api = {
     slugAvailable: (slug) =>
         request(`/api/orders/slug-available?slug=${encodeURIComponent(slug)}`).then((r) => r.json()),
     createOrder: (body) => request('/api/orders', postJson(body)).then((r) => r.json()),
+    // فورم الطلب العام (/request)
+    createRequest: (body) => request('/api/orders/request', postJson(body)).then((r) => r.json()),
     upload: (file, kind) =>
         request('/api/uploads', postForm({ UploadFile: file, UploadKind: kind })).then((r) => r.json()),
     order: (token) => request(`/api/orders/${token}`).then((r) => r.json()),
@@ -103,6 +105,10 @@ export const api = {
         updateOrder: (id, body) => request(`/api/admin/orders/${id}`, putJson(body)).then((r) => r.json()),
         previewOrderEdit: (id, body) =>
             request(`/api/admin/orders/${id}/preview-edit`, postJson(body)).then((r) => r.text()),
+        // الدعوة الجاهزة (zip) لطلب معيّن: رفع/استبدال وحذف
+        uploadCustom: (id, zip) =>
+            request(`/api/admin/orders/${id}/custom`, postForm({ CustomZip: zip })).then((r) => r.json()),
+        deleteCustom: (id) => request(`/api/admin/orders/${id}/custom`, { method: 'DELETE' }).then((r) => r.json()),
         approve: (id) => request(`/api/admin/orders/${id}/approve`, { method: 'POST' }).then((r) => r.json()),
         homeDesigns: () => request('/api/admin/home-designs').then((r) => r.json()),
         saveHomeDesigns: (hero, featured) =>

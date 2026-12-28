@@ -19,6 +19,8 @@ public class AdminOrdersController : ControllerBase
     private readonly NotificationService _notifier;
     private readonly string _proofsRoot;
     private readonly string _uploadsRoot;
+    private readonly string _customRoot;
+    private const long MaxCustomZipSize = 20 * 1024 * 1024;   // 20MB (زي التصاميم)
 
     public AdminOrdersController(AppDbContext db, InvitationRenderer renderer, NotificationService notifier, IWebHostEnvironment env)
     {
@@ -27,6 +29,7 @@ public class AdminOrdersController : ControllerBase
         _notifier = notifier;
         _proofsRoot = Path.Combine(env.ContentRootPath, "Storage", "Proofs");
         _uploadsRoot = Path.Combine(env.ContentRootPath, "Storage", "Uploads");
+        _customRoot = Path.Combine(env.ContentRootPath, "Storage", "Custom");
     }
 
     // GET api/admin/orders?status=PaymentSubmitted
@@ -106,9 +109,66 @@ public class AdminOrdersController : ControllerBase
             IsPreview: true,
             inv.InvitationRsvpWhatsAppNumber,
             $"{Request.Scheme}://{Request.Host}",
-            inv.Template.TemplatePreviewImageUrl));
+            inv.Template.TemplatePreviewImageUrl,
+            CustomFolder: inv.InvitationCustomFolder));
 
         return html == null ? NotFound() : Content(html, "text/html; charset=utf-8");
+    }
+
+    // POST api/admin/orders/5/custom ← رفع الدعوة الجاهزة (zip فيه index.html)
+    // كل رفعة بمجلد جديد والقديم بينحذف، والرابط /i/{slug} بيضل نفسه
+    [HttpPost("{id:int}/custom")]
+    [RequestSizeLimit(MaxCustomZipSize + 1024 * 1024)]
+    public async Task<ActionResult<AdminOrderDetailsDto>> UploadCustom(int id, [FromForm] AdminCustomUploadDto dto)
+    {
+        var inv = await Load(id, tracking: true);
+        if (inv == null) return NotFound();
+
+        if (Path.GetExtension(dto.CustomZip.FileName).ToLowerInvariant() != ".zip")
+            return BadRequest("ملف الدعوة لازم يكون zip.");
+        if (dto.CustomZip.Length == 0 || dto.CustomZip.Length > MaxCustomZipSize)
+            return BadRequest("حجم ملف الدعوة لازم يكون أقل من 20MB.");
+
+        var folder = Guid.NewGuid().ToString("N");
+        var destDir = Path.Combine(_customRoot, folder);
+        try
+        {
+            AdminTemplatesController.ExtractZipSafely(dto.CustomZip, destDir);
+            if (!System.IO.File.Exists(Path.Combine(destDir, "index.html")))
+                throw new InvalidDataException("ما لقيت index.html بأول الـ zip. حدد الملفات نفسها وسوّيلهم zip، مش المجلد.");
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException)
+        {
+            DeleteCustomFolder(folder);
+            return BadRequest(ex is InvalidDataException ? ex.Message : "الملف مش zip صالح.");
+        }
+
+        var old = inv.InvitationCustomFolder;
+        inv.InvitationCustomFolder = folder;
+        inv.InvitationCustomUploadedAt = DateTime.UtcNow;
+        inv.InvitationUpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        DeleteCustomFolder(old);   // بعد الحفظ، عشان الدعوة ما تنقطع ولا لحظة
+        return ToDetails(inv, await Symbols());
+    }
+
+    // DELETE api/admin/orders/5/custom ← حذف الدعوة الجاهزة (الرابط بيرجع يعرض التصميم العادي)
+    [HttpDelete("{id:int}/custom")]
+    public async Task<ActionResult<AdminOrderDetailsDto>> DeleteCustom(int id)
+    {
+        var inv = await Load(id, tracking: true);
+        if (inv == null) return NotFound();
+        if (string.IsNullOrEmpty(inv.InvitationCustomFolder)) return BadRequest("ما في دعوة جاهزة مرفوعة.");
+
+        var old = inv.InvitationCustomFolder;
+        inv.InvitationCustomFolder = null;
+        inv.InvitationCustomUploadedAt = null;
+        inv.InvitationUpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        DeleteCustomFolder(old);
+        return ToDetails(inv, await Symbols());
     }
 
     // PUT api/admin/orders/5 ← تعديل بيانات الدعوة (أي حالة، والسعر ما بيتغير)
@@ -263,8 +323,10 @@ public class AdminOrdersController : ControllerBase
         if (!string.IsNullOrEmpty(inv.InvitationPaymentProofUrl))
             files.Add(Path.Combine(_proofsRoot, Path.GetFileName(inv.InvitationPaymentProofUrl)));
 
+        var customFolder = inv.InvitationCustomFolder;
         _db.Invitations.Remove(inv);   // الحضور والتهاني بينحذفوا معها (Cascade)
         await _db.SaveChangesAsync();
+        DeleteCustomFolder(customFolder);
 
         foreach (var f in files)
         {
@@ -289,7 +351,16 @@ public class AdminOrdersController : ControllerBase
 
         var templateFields = JsonSerializer.Deserialize<List<string>>(inv.Template.TemplateFieldsJson) ?? new();
         var values = OrderRules.CleanValues(dto.OrderValues, templateFields);
-        if (!forPreview)
+
+        // طلب من الفورم العام: بنحافظ على معلوماته (أسماء أصحاب المناسبة...) حتى لو مش خانات بالتصميم،
+        // وما منطلب خانات التصميم لأنك انت اللي بتجهّز الدعوة
+        var old = ReadValues(inv);
+        var fromRequestForm = old.ContainsKey(OrderRules.RequestOwnersKey);
+        if (fromRequestForm)
+            foreach (var key in OrderRules.RequestKeys.Where(k => !values.ContainsKey(k) && old.ContainsKey(k)))
+                values[key] = old[key];
+
+        if (!forPreview && !fromRequestForm)
             foreach (var required in OrderRules.RequiredFields.Where(templateFields.Contains))
                 if (!values.ContainsKey(required))
                     return ("في خانات مطلوبة فاضية.", null);
@@ -311,6 +382,18 @@ public class AdminOrdersController : ControllerBase
             values,
             chosen.Select(k => templateFeatures[k]).ToList(),
             null)); // انلغى واتساب الحضور
+    }
+
+    // بس أسماء مجلدات عادية (guid)، عشان ما ينحذف اشي برا Storage/Custom
+    private void DeleteCustomFolder(string? folder)
+    {
+        if (string.IsNullOrEmpty(folder) || !folder.All(char.IsLetterOrDigit)) return;
+        try
+        {
+            var dir = Path.Combine(_customRoot, folder);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+        catch { }
     }
 
     private Task<Invitation?> Load(int id, bool tracking = false)
@@ -377,6 +460,10 @@ public class AdminOrdersController : ControllerBase
         dto.OrderTransferMtcn = i.InvitationTransferMtcn;
         dto.OrderTemplateId = i.TemplateId;
         dto.OrderUpdatedAt = Utc(i.InvitationUpdatedAt);
+        dto.OrderCustomerNotes = i.InvitationCustomerNotes;
+        dto.OrderHasCustom = !string.IsNullOrEmpty(i.InvitationCustomFolder);
+        dto.OrderCustomUrl = dto.OrderHasCustom ? $"/c/{i.InvitationCustomFolder}/" : null;
+        dto.OrderCustomUploadedAt = Utc(i.InvitationCustomUploadedAt);
         try { dto.OrderTemplateFields = JsonSerializer.Deserialize<List<string>>(i.Template.TemplateFieldsJson) ?? new(); }
         catch (JsonException) { dto.OrderTemplateFields = new(); }
         dto.OrderAvailableFeatures = i.Template.Features

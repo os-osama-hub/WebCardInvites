@@ -42,6 +42,53 @@ public class OrderCreateDto
     public string? OrderCountryCode { get; set; }   // JO, SA... (فاضي = الأردن)
 }
 
+// فورم الطلب العام (الزبون بيعبّي معلوماته، وانت بتجهّز الدعوة)
+public class OrderRequestDto
+{
+    [Range(1, int.MaxValue)]
+    public int RequestTemplateId { get; set; }
+
+    [Required, MaxLength(100)]
+    public string RequestCustomerName { get; set; } = "";
+
+    [Required, MaxLength(20)]
+    public string RequestCustomerPhone { get; set; } = "";
+
+    [Required, MaxLength(60)]
+    public string RequestEventType { get; set; } = "";        // عرس، خطوبة، تخرّج...
+
+    [Required, MaxLength(150)]
+    public string RequestOwnerNames { get; set; } = "";       // أسماء أصحاب المناسبة
+
+    [Required]
+    public DateTime? RequestEventDate { get; set; }
+
+    [MaxLength(10)]
+    public string? RequestTimeFrom { get; set; }              // 19:30
+
+    [MaxLength(150)]
+    public string? RequestHallName { get; set; }
+
+    [MaxLength(500)]
+    public string? RequestMapUrl { get; set; }
+
+    public List<string> RequestFeatureKeys { get; set; } = new();
+
+    [MaxLength(2000)]
+    public string? RequestNotes { get; set; }
+
+    [MaxLength(10)]
+    public string RequestPaymentMethod { get; set; } = "Cliq"; // Cliq | Transfer
+
+    [MaxLength(100)]
+    public string? Website { get; set; }                       // فخ للبوتات: لازم يضل فاضي
+}
+
+public class OrderRequestCreatedDto
+{
+    public string RequestOrderNumber { get; set; } = "";
+}
+
 // اللي بيرجع بعد إنشاء الطلب
 public class OrderCreatedDto
 {

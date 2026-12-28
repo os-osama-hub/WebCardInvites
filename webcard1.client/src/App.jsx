@@ -3,6 +3,7 @@ import HomePage from './pages/HomePage';
 import DesignsPage from './pages/DesignsPage';
 import EditorPage from './pages/EditorPage';
 import OrderPage from './pages/OrderPage';
+import RequestPage from './pages/RequestPage';
 import AdminRoot from './admin/AdminRoot';
 import SiteHeader from './components/SiteHeader';
 import SiteFooter from './components/SiteFooter';
@@ -37,6 +38,7 @@ function CustomerSite() {
                     <Route path="/design/:id" element={<OldDesignRedirect />} />
                     <Route path="/design/:id/edit" element={<EditorPage />} />
                     <Route path="/order/:token" element={<OrderPage />} />
+                    <Route path="/request" element={<RequestPage />} />
                     <Route path="*" element={<NotFound />} />
                 </Routes>
             </main>

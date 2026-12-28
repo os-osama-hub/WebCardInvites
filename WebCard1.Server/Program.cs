@@ -90,6 +90,8 @@ var templatesRoot = Path.Combine(storageRoot, "Templates");
 var coversRoot = Path.Combine(storageRoot, "Covers");
 var uploadsRoot = Path.Combine(storageRoot, "Uploads");
 Directory.CreateDirectory(templatesRoot);
+var customRoot = Path.Combine(storageRoot, "Custom");   // الدعوات الجاهزة اللي بترفعها لكل طلب
+Directory.CreateDirectory(customRoot);
 Directory.CreateDirectory(coversRoot);
 Directory.CreateDirectory(uploadsRoot);
 Directory.CreateDirectory(Path.Combine(storageRoot, "Proofs")); // خاص، مش مكشوف
@@ -144,6 +146,14 @@ app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(templatesRoot),
     RequestPath = "/t",
+    OnPrepareResponse = LongCache
+});
+
+// ملفات الدعوات الجاهزة ← /c/{folder}/... (كل رفعة جديدة بمجلد جديد، فالكاش الطويل آمن)
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(customRoot),
+    RequestPath = "/c",
     OnPrepareResponse = LongCache
 });
 

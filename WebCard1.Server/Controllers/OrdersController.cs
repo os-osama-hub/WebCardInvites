@@ -16,11 +16,13 @@ public class OrdersController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly ILogger<OrdersController> _log;
+    private readonly NotificationService _notifier;
 
-    public OrdersController(AppDbContext db, ILogger<OrdersController> log)
+    public OrdersController(AppDbContext db, ILogger<OrdersController> log, NotificationService notifier)
     {
         _db = db;
         _log = log;
+        _notifier = notifier;
     }
 
     // GET api/orders/slug-available?slug=ahmad-sara
@@ -176,6 +178,117 @@ public class OrdersController : ControllerBase
             OrderCurrencyCode = invitation.InvitationCurrencyCode,
             OrderAmountInCurrency = invitation.InvitationAmountInCurrency
         });
+    }
+
+    // POST api/orders/request ← فورم الطلب العام: الزبون بيعبّي معلوماته وملاحظاته،
+    // والطلب بيوصلك على الأدمن "بانتظار التأكيد" (الدفع بيوصلك إشعار من البنك، بدون وصل)
+    [HttpPost("request")]
+    public async Task<ActionResult<OrderRequestCreatedDto>> CreateRequest(OrderRequestDto dto)
+    {
+        // فخ البوتات: إذا انعبّى، منرجّع نجاح وهمي وما منحفظ اشي
+        if (!string.IsNullOrWhiteSpace(dto.Website))
+            return StatusCode(201, new OrderRequestCreatedDto { RequestOrderNumber = "WC-00000" });
+
+        // 1) التصميم
+        var t = await _db.Templates
+            .Include(x => x.Features)
+            .FirstOrDefaultAsync(x => x.TemplateId == dto.RequestTemplateId && x.TemplateIsActive);
+        if (t == null) return BadRequest("اختار التصميم.");
+
+        // 2) بيانات الزبون
+        var customerName = dto.RequestCustomerName.Trim();
+        if (customerName.Length < 2) return BadRequest("اكتب اسمك.");
+        var customerPhone = OrderRules.CleanPhone(dto.RequestCustomerPhone);
+        if (customerPhone == null) return BadRequest("رقم الواتساب مش صحيح.");
+
+        // 3) المناسبة
+        var eventType = dto.RequestEventType.Trim();
+        var owners = dto.RequestOwnerNames.Trim();
+        if (eventType.Length == 0 || owners.Length == 0) return BadRequest("في خانات مطلوبة لسا فاضية.");
+
+        var eventDate = dto.RequestEventDate!.Value.Date;
+        if (eventDate < DateTime.Today) return BadRequest("تاريخ المناسبة لازم يكون بالمستقبل.");
+
+        // 4) القيم (بتنحفظ مع الطلب، وبتطلعلك بالأدمن)
+        var values = new Dictionary<string, string>
+        {
+            ["EventType"] = Cut(eventType),
+            ["OwnerNames"] = Cut(owners)
+        };
+        var time = dto.RequestTimeFrom?.Trim();
+        if (!string.IsNullOrEmpty(time) && TimeSpan.TryParse(time, out _)) values["TimeFrom"] = time;
+        if (!string.IsNullOrWhiteSpace(dto.RequestHallName)) values["HallName"] = Cut(dto.RequestHallName.Trim());
+        var map = dto.RequestMapUrl?.Trim() ?? "";
+        if (map.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) values["MapUrl"] = Cut(map);
+
+        // 5) الإضافات المدفوعة اللي بهالتصميم (والمعتمدة على غيرها بتنشال إذا الأساسية مش موجودة)
+        var templateFeatures = t.Features.Where(f => f.FeatureIsActive).ToDictionary(f => f.FeatureKey);
+        var chosen = new HashSet<string>(dto.RequestFeatureKeys.Where(templateFeatures.ContainsKey));
+        foreach (var key in chosen.ToList())
+        {
+            var requires = templateFeatures[key].FeatureRequiresKey;
+            if (requires != null && !chosen.Contains(requires)) chosen.Remove(key);
+        }
+
+        // 6) السعر بالدينار (بالسيرفر دايماً)
+        var total = t.TemplateBasePrice + chosen.Sum(k => templateFeatures[k].FeaturePrice);
+        var method = string.Equals(dto.RequestPaymentMethod, "Transfer", StringComparison.OrdinalIgnoreCase)
+            ? PaymentMethod.Transfer
+            : PaymentMethod.Cliq;
+
+        var notes = dto.RequestNotes?.Trim();
+
+        // 7) الحفظ: الرابط مؤقت من رقم الطلب (wc-48213)، وبتقدر تغيّره من الأدمن
+        var number = await NewOrderNumber();
+        var invitation = new Invitation
+        {
+            InvitationSlug = await FreeSlug(number.ToLowerInvariant()),
+            InvitationOrderNumber = number,
+            TemplateId = t.TemplateId,
+            InvitationCustomerName = customerName,
+            InvitationCustomerPhone = customerPhone,
+            InvitationFieldValuesJson = JsonSerializer.Serialize(values),
+            InvitationEventDate = eventDate,
+            InvitationTotalPrice = total,
+            InvitationStatus = InvitationStatus.PaymentSubmitted,     // ← "بانتظار التأكيد" عندك
+            InvitationPaymentSubmittedAt = DateTime.UtcNow,
+            InvitationPaymentMethod = method,
+            InvitationCountryCode = method == PaymentMethod.Cliq ? CountryCatalog.Jordan : "",
+            InvitationCurrencyCode = "JOD",
+            InvitationAmountInCurrency = total,
+            InvitationRateUsed = 1,
+            InvitationCustomerNotes = string.IsNullOrEmpty(notes) ? null : notes,
+            Features = chosen.Select(k => templateFeatures[k]).ToList()
+        };
+
+        _db.Invitations.Add(invitation);
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _log.LogError(ex, "فشل حفظ فورم الطلب: {Message}", ex.InnerException?.Message ?? ex.Message);
+            return StatusCode(500, "صار خطأ بإرسال الطلب، جرّب مرة ثانية أو تواصل معنا على إنستغرام.");
+        }
+
+        // 🔔 إشعار على تلفونك (لو فشل، الطلب انحفظ وبيبيّن عندك عادي)
+        try { await _notifier.NotifyNewPaymentAsync(invitation, $"{Request.Scheme}://{Request.Host}"); }
+        catch (Exception ex) { _log.LogWarning(ex, "ما وصل إشعار الطلب {Number}", number); }
+
+        return StatusCode(201, new OrderRequestCreatedDto { RequestOrderNumber = number });
+    }
+
+    private static string Cut(string s) =>
+        s.Length > OrderRules.MaxValueLength ? s[..OrderRules.MaxValueLength] : s;
+
+    // wc-48213، وإذا مأخوذ (نادر) منزيد رقم
+    private async Task<string> FreeSlug(string baseSlug)
+    {
+        var slug = baseSlug;
+        for (var i = 2; await _db.Invitations.AnyAsync(x => x.InvitationSlug == slug); i++)
+            slug = $"{baseSlug}-{i}";
+        return slug;
     }
 
     // WC-48213

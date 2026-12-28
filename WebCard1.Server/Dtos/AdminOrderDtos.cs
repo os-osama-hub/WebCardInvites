@@ -48,6 +48,19 @@ public class AdminOrderDetailsDto : AdminOrderListDto
     public List<string> OrderTemplateFields { get; set; } = new();
     public List<FeatureDto> OrderAvailableFeatures { get; set; } = new();
     public DateTime? OrderUpdatedAt { get; set; }
+
+    // فورم الطلب + الدعوة الجاهزة
+    public string? OrderCustomerNotes { get; set; }
+    public bool OrderHasCustom { get; set; }
+    public string? OrderCustomUrl { get; set; }                // /c/{folder}/ (للتأكد)
+    public DateTime? OrderCustomUploadedAt { get; set; }
+}
+
+// رفع ملف الدعوة الجاهزة (zip)
+public class AdminCustomUploadDto
+{
+    [Required]
+    public IFormFile CustomZip { get; set; } = null!;
 }
 
 // تعديل بيانات الدعوة من الأدمن (السعر ما بيتغير)

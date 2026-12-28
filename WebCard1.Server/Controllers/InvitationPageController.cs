@@ -49,7 +49,8 @@ public class InvitationPageController : ControllerBase
             IsPreview: false,
             inv.InvitationRsvpWhatsAppNumber,
             BaseUrl,
-            inv.Template.TemplatePreviewImageUrl));
+            inv.Template.TemplatePreviewImageUrl,
+            CustomFolder: inv.InvitationCustomFolder));   // الدعوة الجاهزة إذا انرفعت
 
         return html == null ? NotAvailable() : Html(html);
     }
