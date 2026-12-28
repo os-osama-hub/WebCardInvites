@@ -42,51 +42,47 @@ public class OrderCreateDto
     public string? OrderCountryCode { get; set; }   // JO, SA... (فاضي = الأردن)
 }
 
-// فورم الطلب العام (الزبون بيعبّي معلوماته، وانت بتجهّز الدعوة)
-public class OrderRequestDto
+// فورم الطلب العام (/request)
+public class FormRequestCreateDto
 {
     [Range(1, int.MaxValue)]
-    public int RequestTemplateId { get; set; }
+    public int FormRequestTemplateId { get; set; }
 
     [Required, MaxLength(100)]
-    public string RequestCustomerName { get; set; } = "";
+    public string FormRequestCustomerName { get; set; } = "";
 
     [Required, MaxLength(20)]
-    public string RequestCustomerPhone { get; set; } = "";
+    public string FormRequestCustomerPhone { get; set; } = "";
 
     [Required, MaxLength(60)]
-    public string RequestEventType { get; set; } = "";        // عرس، خطوبة، تخرّج...
+    public string FormRequestEventType { get; set; } = "";
 
     [Required, MaxLength(150)]
-    public string RequestOwnerNames { get; set; } = "";       // أسماء أصحاب المناسبة
+    public string FormRequestOwnerNames { get; set; } = "";
 
     [Required]
-    public DateTime? RequestEventDate { get; set; }
+    public DateTime? FormRequestEventDate { get; set; }
 
     [MaxLength(10)]
-    public string? RequestTimeFrom { get; set; }              // 19:30
+    public string? FormRequestTimeFrom { get; set; }
 
     [MaxLength(150)]
-    public string? RequestHallName { get; set; }
+    public string? FormRequestHallName { get; set; }
 
     [MaxLength(500)]
-    public string? RequestMapUrl { get; set; }
+    public string? FormRequestMapUrl { get; set; }
 
-    public List<string> RequestFeatureKeys { get; set; } = new();
-
-    [MaxLength(2000)]
-    public string? RequestNotes { get; set; }
+    public bool FormRequestRsvp { get; set; }
+    public bool FormRequestWishes { get; set; }
 
     [MaxLength(10)]
-    public string RequestPaymentMethod { get; set; } = "Cliq"; // Cliq | Transfer
+    public string FormRequestPaymentMethod { get; set; } = "Cliq";
+
+    [MaxLength(2000)]
+    public string? FormRequestNotes { get; set; }
 
     [MaxLength(100)]
-    public string? Website { get; set; }                       // فخ للبوتات: لازم يضل فاضي
-}
-
-public class OrderRequestCreatedDto
-{
-    public string RequestOrderNumber { get; set; } = "";
+    public string? Website { get; set; }   // فخ للبوتات: لازم يضل فاضي
 }
 
 // اللي بيرجع بعد إنشاء الطلب

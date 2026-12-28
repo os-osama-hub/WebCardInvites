@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using WebCard1.Server.Data;
 using WebCard1.Server.Dtos;
 using WebCard1.Server.Models;
+using WebCard1.Server.Services;
 
 namespace WebCard1.Server.Controllers;
 
@@ -24,15 +25,14 @@ public class PricingController : ControllerBase
             .Select(t => (decimal?)t.TemplateBasePrice)
             .MinAsync() ?? 12;
 
+        // الإضافتين بس: تأكيد الحضور والتهاني
         var features = await _db.Features.AsNoTracking()
-            .Where(f => f.FeatureIsActive)
+            .Where(f => f.FeatureIsActive && InvitationAddOns.Keys.Contains(f.FeatureKey))
             .OrderBy(f => f.FeatureSortOrder)
             .ToListAsync();
 
-        var packages = await _db.Packages.AsNoTracking()
-            .Include(p => p.Features)
-            .Where(p => p.PackageIsActive)
-            .ToListAsync();
+        // الباقات انلغت من العرض
+        var packages = new List<Package>();
 
         return new PricingDto
         {

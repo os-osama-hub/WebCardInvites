@@ -54,22 +54,13 @@ export const api = {
     categories: () => request('/api/categories').then((r) => r.json()),
     homeDesigns: () => request('/api/home-designs').then((r) => r.json()),
     templateOg: (id) => request(`/api/templates/${id}/og`).then((r) => r.json()),
-    livePreview: (id, body) => request(`/api/templates/${id}/preview`, postJson(body)).then((r) => r.text()),
 
     // ===== الطلب =====
     slugAvailable: (slug) =>
         request(`/api/orders/slug-available?slug=${encodeURIComponent(slug)}`).then((r) => r.json()),
-    createOrder: (body) => request('/api/orders', postJson(body)).then((r) => r.json()),
     // فورم الطلب العام (/request)
-    createRequest: (body) => request('/api/orders/request', postJson(body)).then((r) => r.json()),
-    upload: (file, kind) =>
-        request('/api/uploads', postForm({ UploadFile: file, UploadKind: kind })).then((r) => r.json()),
+    createFormRequest: (body) => request('/api/form-requests', postJson(body)).then((r) => r.json()),
     order: (token) => request(`/api/orders/${token}`).then((r) => r.json()),
-    uploadProof: (token, file, transfer) =>
-        request(`/api/orders/${token}/payment-proof`, postForm({
-            PaymentProofFile: file,
-            ...(transfer ? { PaymentSenderName: transfer.senderName, PaymentMtcn: transfer.mtcn } : {}),
-        })).then((r) => r.json()),
 
     // ===== قائمة الحضور والتهاني (للزبون) =====
     manageRsvps: (token) => request(`/api/orders/${token}/rsvps`).then((r) => r.json()),
@@ -98,28 +89,28 @@ export const api = {
         updateCurrency: (code, body) =>
             request(`/api/admin/currencies/${encodeURIComponent(code)}`, putJson(body)).then((r) => r.json()),
 
-        orders: (status) =>
-            request(`/api/admin/orders${status ? `?status=${status}` : ''}`).then((r) => r.json()),
-        orderCounts: () => request('/api/admin/orders/counts').then((r) => r.json()),
-        order: (id) => request(`/api/admin/orders/${id}`).then((r) => r.json()),
-        updateOrder: (id, body) => request(`/api/admin/orders/${id}`, putJson(body)).then((r) => r.json()),
-        previewOrderEdit: (id, body) =>
-            request(`/api/admin/orders/${id}/preview-edit`, postJson(body)).then((r) => r.text()),
-        // الدعوة الجاهزة (zip) لطلب معيّن: رفع/استبدال وحذف
-        uploadCustom: (id, zip) =>
-            request(`/api/admin/orders/${id}/custom`, postForm({ CustomZip: zip })).then((r) => r.json()),
-        deleteCustom: (id) => request(`/api/admin/orders/${id}/custom`, { method: 'DELETE' }).then((r) => r.json()),
-        approve: (id) => request(`/api/admin/orders/${id}/approve`, { method: 'POST' }).then((r) => r.json()),
+        // دعوات الزباين
+        invitations: () => request('/api/admin/invitations').then((r) => r.json()),
+        invitation: (id) => request(`/api/admin/invitations/${id}`).then((r) => r.json()),
+        createInvitation: (fields) => request('/api/admin/invitations', postForm(fields)).then((r) => r.json()),
+        updateInvitation: (id, body) => request(`/api/admin/invitations/${id}`, putJson(body)).then((r) => r.json()),
+        replaceInvitationFile: (id, zip) =>
+            request(`/api/admin/invitations/${id}/file`, postForm({ InvitationZip: zip })).then((r) => r.json()),
+        suspendInvitation: (id) => request(`/api/admin/invitations/${id}/suspend`, { method: 'POST' }).then((r) => r.json()),
+        activateInvitation: (id) => request(`/api/admin/invitations/${id}/activate`, { method: 'POST' }).then((r) => r.json()),
+        deleteInvitation: (id, confirm) =>
+            request(`/api/admin/invitations/${id}?confirm=${encodeURIComponent(confirm)}`, { method: 'DELETE' }),
+
+        // طلبات الفورم
+        formRequests: () => request('/api/admin/form-requests').then((r) => r.json()),
+        formRequestsNewCount: () => request('/api/admin/form-requests/new-count').then((r) => r.json()),
+        toggleFormRequest: (id) =>
+            request(`/api/admin/form-requests/${id}/handled`, { method: 'PATCH' }).then((r) => r.json()),
+        deleteFormRequest: (id) => request(`/api/admin/form-requests/${id}`, { method: 'DELETE' }),
+
         homeDesigns: () => request('/api/admin/home-designs').then((r) => r.json()),
         saveHomeDesigns: (hero, featured) =>
             request('/api/admin/home-designs', putJson({ hero, featured })).then((r) => r.json()),
-        suspend: (id) => request(`/api/admin/orders/${id}/suspend`, { method: 'POST' }).then((r) => r.json()),
-        resume: (id) => request(`/api/admin/orders/${id}/resume`, { method: 'POST' }).then((r) => r.json()),
-        deleteOrder: (id, confirm) =>
-            request(`/api/admin/orders/${id}?confirm=${encodeURIComponent(confirm)}`, { method: 'DELETE' }),
-        reject: (id, note) =>
-            request(`/api/admin/orders/${id}/reject`, postJson({ adminRejectNote: note })).then((r) => r.json()),
-
         templates: () => request('/api/admin/templates').then((r) => r.json()),
         uploadTemplate: (fields) => request('/api/admin/templates', postForm(fields)).then((r) => r.json()),
         updateTemplate: (id, body) => request(`/api/admin/templates/${id}`, putJson(body)).then((r) => r.json()),

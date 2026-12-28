@@ -12,6 +12,7 @@ public class AppDbContext : DbContext
     public DbSet<Feature> Features => Set<Feature>();
     public DbSet<Package> Packages => Set<Package>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
+    public DbSet<FormRequest> FormRequests => Set<FormRequest>();
     public DbSet<Rsvp> Rsvps => Set<Rsvp>();
     public DbSet<Wish> Wishes => Set<Wish>();
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
@@ -95,6 +96,14 @@ public class AppDbContext : DbContext
              .WithMany()
              .HasForeignKey(i => i.PackageId)
              .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // ========== FormRequest (فورم الطلب العام) ==========
+        mb.Entity<FormRequest>(e =>
+        {
+            e.HasKey(r => r.FormRequestId);
+            e.HasIndex(r => r.FormRequestCreatedAt);
+            e.Property(r => r.FormRequestTotalPrice).HasPrecision(10, 2);
         });
 
         // ========== Rsvp ==========

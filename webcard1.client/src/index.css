@@ -4623,3 +4623,23 @@ button.dbtn { border: 0; font: inherit; font-size: 14px; font-weight: 600; curso
 .custom-up { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
 .custom-state { margin: 0; }
 .custom-state.has { color: #5f8a55; }
+
+/* ===== الأدمن: دعوات الزباين + طلبات الفورم ===== */
+.inv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.inv-new, .inv-save { text-decoration: none; text-align: center; }
+.inv-save { width: 100%; }
+.inv-search { width: 100%; margin: 10px 0 14px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; background: #fff; }
+.inv-total { margin: 12px 0 0; text-align: left; }
+.inv-total b { color: var(--gold-dark); font-size: 18px; }
+.inv-link { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.inv-link-label { color: var(--muted); min-width: 90px; }
+.inv-link a { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-actions { margin-top: 14px; }
+.inv-edit-btns { margin-top: 14px; }
+.nav-count { margin-inline-start: 6px; background: #c9533c; color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; }
+.fr-filter { border: 0; margin-bottom: 8px; }
+.fr-card.done { opacity: .6; }
+.fr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.fr-head h3 { margin: 0; }
+.fr-card .cust-notes { margin-top: 12px; }
+.fr-btns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }

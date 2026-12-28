@@ -9,6 +9,7 @@ import { copyText } from '../copyText';
 // فورم الطلب العام: مش ظاهر بالمنيو ولا بالكتالوج، بتبعت رابطه للزبون بعد ما تحكي معه
 // /request أو /request?design=4 (التصميم بيكون مختار)
 
+const ADD_ONS = ['rsvp', 'wishes'];
 const EVENT_TYPES = ['حفل زفاف', 'خطوبة', 'حنّة', 'تخرّج', 'عقد قران', 'عيد ميلاد'];
 
 const EMPTY = {
@@ -69,6 +70,7 @@ export default function RequestPage() {
     const [templateId, setTemplateId] = useState(params.get('design') || '');
     const [details, setDetails] = useState(null);
     const [features, setFeatures] = useState([]);
+    const [pricing, setPricing] = useState([]);
     const [f, setF] = useState(EMPTY);
     const [method, setMethod] = useState('Cliq');
     const [error, setError] = useState('');
@@ -77,6 +79,13 @@ export default function RequestPage() {
     const [done, setDone] = useState(null);
 
     const set = (key) => (e) => setF((x) => ({ ...x, [key]: e.target.value }));
+
+    // أسعار الإضافات
+    useEffect(() => {
+        api.pricing()
+            .then((p) => setPricing(p.pricingFeatures))
+            .catch(() => setPricing([]));
+    }, []);
 
     // التصاميم للقائمة
     useEffect(() => {
@@ -88,7 +97,6 @@ export default function RequestPage() {
     // تفاصيل التصميم المختار (السعر والإضافات)
     useEffect(() => {
         setDetails(null);
-        setFeatures([]);
         if (!templateId) return;
         let alive = true;
         api.template(templateId)
@@ -99,23 +107,13 @@ export default function RequestPage() {
         };
     }, [templateId]);
 
-    const addOns = useMemo(() => (details?.features ?? []).filter((x) => x.featureIsPaid), [details]);
-    const freeOnes = useMemo(() => (details?.features ?? []).filter((x) => !x.featureIsPaid), [details]);
+    // الإضافتين بس: تأكيد الحضور والتهاني
+    const addOns = useMemo(() => ADD_ONS.map((key) => pricing.find((f) => f.featureKey === key)).filter(Boolean), [pricing]);
 
-    // الإضافة المعتمدة على غيرها: بتختار الأساسية معها، وإذا شلت الأساسية بتنشال
     function toggleFeature(feat) {
-        setFeatures((cur) => {
-            if (cur.includes(feat.featureKey)) {
-                return cur.filter(
-                    (k) =>
-                        k !== feat.featureKey &&
-                        addOns.find((a) => a.featureKey === k)?.featureRequiresKey !== feat.featureKey,
-                );
-            }
-            const next = [...cur, feat.featureKey];
-            if (feat.featureRequiresKey && !next.includes(feat.featureRequiresKey)) next.push(feat.featureRequiresKey);
-            return next;
-        });
+        setFeatures((cur) => (cur.includes(feat.featureKey)
+            ? cur.filter((k) => k !== feat.featureKey)
+            : [...cur, feat.featureKey]));
     }
 
     const total = useMemo(() => {
@@ -151,22 +149,23 @@ export default function RequestPage() {
         setSending(true);
         setError('');
         try {
-            const res = await api.createRequest({
-                requestTemplateId: Number(templateId),
-                requestCustomerName: f.customerName.trim(),
-                requestCustomerPhone: f.customerPhone.trim(),
-                requestEventType: f.eventType.trim(),
-                requestOwnerNames: f.ownerNames.trim(),
-                requestEventDate: f.eventDate,
-                requestTimeFrom: f.timeFrom || null,
-                requestHallName: f.hallName.trim() || null,
-                requestMapUrl: f.mapUrl.trim() || null,
-                requestFeatureKeys: features,
-                requestNotes: f.notes.trim() || null,
-                requestPaymentMethod: method,
+            await api.createFormRequest({
+                formRequestTemplateId: Number(templateId),
+                formRequestCustomerName: f.customerName.trim(),
+                formRequestCustomerPhone: f.customerPhone.trim(),
+                formRequestEventType: f.eventType.trim(),
+                formRequestOwnerNames: f.ownerNames.trim(),
+                formRequestEventDate: f.eventDate,
+                formRequestTimeFrom: f.timeFrom || null,
+                formRequestHallName: f.hallName.trim() || null,
+                formRequestMapUrl: f.mapUrl.trim() || null,
+                formRequestRsvp: features.includes('rsvp'),
+                formRequestWishes: features.includes('wishes'),
+                formRequestNotes: f.notes.trim() || null,
+                formRequestPaymentMethod: method,
                 website: f.website,
             });
-            setDone(res.requestOrderNumber);
+            setDone(true);
             window.scrollTo({ top: 0 });
         } catch (err) {
             setError(err.message);
@@ -180,10 +179,7 @@ export default function RequestPage() {
         return (
             <div className="request-page order-done">
                 <div className="okc">✓</div>
-                <h1>وصلنا طلبك 🤍</h1>
-                <p>
-                    رقم طلبك: <b dir="ltr">{done}</b>
-                </p>
+                <h1>وصلتنا معلوماتك 🤍</h1>
                 <p className="hint">رح نجهّز دعوتك ونتواصل معك على الواتساب أو إنستغرام بأقرب وقت.</p>
                 <a className="btn-outline" href={BRAND.instagram} target="_blank" rel="noopener noreferrer">
                     {BRAND.instagramHandle}
@@ -317,14 +313,9 @@ export default function RequestPage() {
                     </div>
                 </section>
 
-                {details && (
+                {addOns.length > 0 && (
                     <section className="box">
-                        <h3>
-                            الإضافات {freeOnes.length > 0 && <small className="free">(والباقي مجاني مع التصميم)</small>}
-                        </h3>
-                        {freeOnes.length > 0 && (
-                            <p className="hint">مجاناً: {freeOnes.map((x) => x.featureNameAr).join('، ')}</p>
-                        )}
+                        <h3>الإضافات</h3>
                         {addOns.map((a) => (
                             <label key={a.featureKey} className="opt">
                                 <input
@@ -336,7 +327,6 @@ export default function RequestPage() {
                                 <b>+{money(a.featurePrice)}</b>
                             </label>
                         ))}
-                        {addOns.length === 0 && <p className="hint">ما في إضافات مدفوعة لهالتصميم.</p>}
                     </section>
                 )}
 
@@ -418,6 +408,10 @@ export default function RequestPage() {
                                             <b>{s.CliqReceiverName}</b>
                                         </div>
                                     )}
+                                    <div className="pay-row">
+                                        <span>البنك</span>
+                                        <b>بنك الاتحاد</b>
+                                    </div>
                                 </div>
                             ) : (
                                 <p className="hint">تواصلوا معنا على إنستغرام لمعلومات الدفع.</p>

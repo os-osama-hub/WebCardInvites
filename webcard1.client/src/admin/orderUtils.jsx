@@ -3,20 +3,11 @@ import { waNumber } from '../api';
 export const STATUS = {
     PaymentSubmitted: { label: 'بانتظار التأكيد', cls: 'st-wait' },
     PendingPayment: { label: 'بانتظار الدفع', cls: 'st-pending' },
-    Active: { label: 'مفعّلة', cls: 'st-active' },
+    Active: { label: 'شغّالة', cls: 'st-active' },
     Rejected: { label: 'مرفوضة', cls: 'st-rejected' },
     Expired: { label: 'منتهية', cls: 'st-expired' },
     Suspended: { label: 'موقوفة', cls: 'st-expired' },
 };
-
-export const TABS = [
-    { key: 'PaymentSubmitted', label: 'بانتظار التأكيد' },
-    { key: 'PendingPayment', label: 'بانتظار الدفع' },
-    { key: 'Active', label: 'مفعّلة' },
-    { key: 'Rejected', label: 'مرفوضة' },
-    { key: 'Suspended', label: 'موقوفة' },
-    { key: '', label: 'الكل' },
-];
 
 export function StatusBadge({ status }) {
     const s = STATUS[status] ?? { label: status, cls: '' };
@@ -40,26 +31,19 @@ export const formatDate = (iso) =>
 export const formatDateTime = (iso) =>
     new Date(iso).toLocaleString('ar-JO-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
 
-// رسالة الواتساب الجاهزة للزبون بعد التأكيد
-export function whatsAppLink(o) {
+// رسالة الواتساب الجاهزة للزبون: رابط الدعوة + صفحته (الحضور والتهاني)
+export function whatsAppLink(inv) {
     const origin = window.location.origin;
-    const text = [
-        `مرحبا ${o.orderCustomerName} 🤍`,
+    const parts = [];
+    if (inv.invitationRsvp) parts.push('قائمة الحضور');
+    if (inv.invitationWishes) parts.push('التهاني');
+    const lines = [
+        `مرحبا ${inv.invitationCustomerName} 🤍`,
         '',
         'دعوتك جاهزة 🎉',
-        `رابط الدعوة: ${origin}/i/${o.orderSlug}`,
-        '',
-        `صفحة طلبك${pageExtras(o.orderFeatureKeys)}: ${origin}/order/${o.orderManageToken}`,
-        '',
-        'ألف مبروك، وشكراً لاختياركم WebCard Invites ✨',
-    ].join('\n');
-    return `https://wa.me/${waNumber(o.orderCustomerPhone)}?text=${encodeURIComponent(text)}`;
-}
-
-// شو في بصفحة طلب الزبون (للرسالة)
-function pageExtras(keys) {
-    const parts = [];
-    if (keys.includes('rsvp')) parts.push('قائمة الحضور');
-    if (keys.includes('wishes')) parts.push('التهاني');
-    return parts.length ? ` (فيها ${parts.join(' و')})` : '';
+        `رابط الدعوة: ${origin}/i/${inv.invitationSlug}`,
+    ];
+    if (parts.length) lines.push('', `صفحتك (فيها ${parts.join(' و')}): ${origin}/order/${inv.invitationManageToken}`);
+    lines.push('', 'ألف مبروك، وشكراً لاختياركم WebCard Invites ✨');
+    return `https://wa.me/${waNumber(inv.invitationCustomerPhone)}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
