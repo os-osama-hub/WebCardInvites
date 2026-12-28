@@ -7,6 +7,62 @@ import OrderEditForm from './OrderEditForm';
 import { FIELD_META } from '../fieldMeta';
 import { StatusBadge, formatDate, formatDateTime, whatsAppLink } from './orderUtils';
 
+// خانات فورم الطلب العام اللي مش موجودة بخانات التصاميم
+const EXTRA_LABELS = { OwnerNames: 'أسماء أصحاب المناسبة' };
+
+// ===== الدعوة الجاهزة: رفع zip للطلب، استبداله أي وقت، أو حذفه (الرابط بيضل نفسه) =====
+function CustomInvitationBox({ o, onChange }) {
+    const [file, setFile] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const [inputKey, setInputKey] = useState(0);
+
+    async function upload() {
+        if (!file) return;
+        setBusy(true); setError('');
+        try {
+            onChange(await api.admin.uploadCustom(o.orderId, file));
+            setFile(null);
+            setInputKey((k) => k + 1);
+        } catch (e) { setError(e.message); }
+        finally { setBusy(false); }
+    }
+
+    async function remove() {
+        if (!window.confirm('حذف الدعوة الجاهزة؟ الرابط بيرجع يعرض التصميم العادي.')) return;
+        setBusy(true); setError('');
+        try { onChange(await api.admin.deleteCustom(o.orderId)); }
+        catch (e) { setError(e.message); }
+        finally { setBusy(false); }
+    }
+
+    return (
+        <section className="box">
+            <h3>📦 الدعوة الجاهزة</h3>
+            {o.orderHasCustom ? (
+                <p className="custom-state has">
+                    ✓ مرفوعة{o.orderCustomUploadedAt ? ` · ${formatDateTime(o.orderCustomUploadedAt)}` : ''}
+                    {' · '}
+                    <a href={`/api/admin/orders/${o.orderId}/preview`} target="_blank" rel="noopener noreferrer">👁️ معاينة</a>
+                </p>
+            ) : (
+                <p className="custom-state hint">لسا ما رفعت. ارفع zip فيه index.html بأوله (نفس طريقة ملفات التصاميم).</p>
+            )}
+            <div className="custom-up">
+                <input key={inputKey} type="file" accept=".zip" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                <button type="button" className="btn-outline" disabled={!file || busy} onClick={upload}>
+                    {busy ? 'جاري الرفع…' : o.orderHasCustom ? '🔄 استبدال' : '⬆️ رفع'}
+                </button>
+                {o.orderHasCustom && (
+                    <button type="button" className="btn-danger" disabled={busy} onClick={remove}>حذف</button>
+                )}
+            </div>
+            <p className="hint">الرابط <span dir="ltr">/i/{o.orderSlug}</span> بيضل نفسه، وتأكيد الحضور والتهاني بيضلّوا شغّالين.</p>
+            {error && <p className="form-error">{error}</p>}
+        </section>
+    );
+}
+
 export default function OrderDetailsPage() {
     const { id } = useParams();
     const [o, setO] = useState(null);
@@ -108,6 +164,16 @@ export default function OrderDetailsPage() {
                 </div>
             )}
 
+            {/* ===== ملاحظات الزبون (من فورم الطلب) ===== */}
+            {o.orderCustomerNotes && (
+                <section className="box">
+                    <h3>📝 ملاحظات الزبون</h3>
+                    <p className="cust-notes">{o.orderCustomerNotes}</p>
+                </section>
+            )}
+
+            <CustomInvitationBox o={o} onChange={setO} />
+
             {/* ===== الإجراءات ===== */}
             {canDecide && (
                 <section className="box od-actions">
@@ -151,7 +217,7 @@ export default function OrderDetailsPage() {
                         <a href={`/api/admin/orders/${o.orderId}/proof`} target="_blank" rel="noopener noreferrer">
                             <img className="proof-img" src={`/api/admin/orders/${o.orderId}/proof`} alt="وصل الدفع" />
                         </a>
-                    ) : <p className="hint">الزبون لسا ما رفع وصل</p>}
+                    ) : <p className="hint">{o.orderStatus === 'PaymentSubmitted' ? 'طلب من الفورم: تأكد من إشعار البنك' : 'الزبون لسا ما رفع وصل'}</p>}
                     {o.orderPaymentSubmittedAt && <small className="hint">انرفع {formatDateTime(o.orderPaymentSubmittedAt)}</small>}
 
                     <dl className="kv od-pay">
@@ -205,7 +271,7 @@ export default function OrderDetailsPage() {
                 <dl className="kv">
                     {Object.entries(o.orderValues).map(([k, v]) => (
                         <div className="kv-row" key={k}>
-                            <dt>{FIELD_META[k]?.label ?? k}</dt>
+                            <dt>{FIELD_META[k]?.label ?? EXTRA_LABELS[k] ?? k}</dt>
                             <dd style={{ whiteSpace: 'pre-line' }}>{v}</dd>
                         </div>
                     ))}

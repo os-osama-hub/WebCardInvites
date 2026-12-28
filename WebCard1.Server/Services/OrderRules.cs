@@ -29,6 +29,10 @@ public static class OrderRules
 
     public const int MaxValueLength = 500;
 
+    // خانات فورم الطلب العام (بتنحفظ مع الطلب وبتطلع بالأدمن)
+    public const string RequestOwnersKey = "OwnerNames";
+    public static readonly string[] RequestKeys = { "EventType", RequestOwnersKey, "TimeFrom", "HallName", "MapUrl" };
+
     public static bool IsValidSlug(string s) =>
         s.Length >= 3 && s.Length <= 60 && SlugRegex.IsMatch(s);
 

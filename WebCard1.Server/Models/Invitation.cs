@@ -82,6 +82,15 @@ public class Invitation
     [MaxLength(300)]
     public string? InvitationAdminNote { get; set; }                 // سبب الرفض مثلاً
 
+    // ===== فورم الطلب + الدعوة الجاهزة =====
+    [MaxLength(2000)]
+    public string? InvitationCustomerNotes { get; set; }             // ملاحظات الزبون الخاصة من فورم الطلب
+
+    [MaxLength(64)]
+    public string? InvitationCustomFolder { get; set; }              // مجلد الدعوة الجاهزة (Storage/Custom/...)، فاضي = التصميم العادي
+
+    public DateTime? InvitationCustomUploadedAt { get; set; }        // آخر مرة انرفعت فيها الدعوة الجاهزة
+
     // ===== التواريخ =====
     public DateTime InvitationCreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? InvitationPaymentSubmittedAt { get; set; }      // وقت رفع الإشعار (منه بنحسب الـ 12 ساعة)

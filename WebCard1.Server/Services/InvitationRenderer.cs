@@ -16,11 +16,13 @@ public record RenderRequest(
     string? RsvpWhatsApp,
     string BaseUrl,                          // http://localhost:5012 أو https://webcard1.com
     string? CoverUrl,
-    bool SkipIntro = false);                 // المعاينة الحية: بدون شاشة الفيديو
+    bool SkipIntro = false,                  // المعاينة الحية: بدون شاشة الفيديو
+    string? CustomFolder = null);            // دعوة جاهزة مرفوعة للطلب (بدل ملف التصميم)
 
 public class InvitationRenderer
 {
     private readonly string _templatesRoot;
+    private readonly string _customRoot;
 
     private static readonly Regex FieldRegex = new(@"\{\{\s*(\w+)\s*\}\}", RegexOptions.Compiled);
     private static readonly Regex FeatureRegex = new(@"data-feature\s*=\s*[""']([\w-]+)[""']", RegexOptions.Compiled);
@@ -100,11 +102,19 @@ public class InvitationRenderer
     public InvitationRenderer(IWebHostEnvironment env)
     {
         _templatesRoot = Path.Combine(env.ContentRootPath, "Storage", "Templates");
+        _customRoot = Path.Combine(env.ContentRootPath, "Storage", "Custom");
     }
+
+    // الطلب إله دعوة جاهزة؟ ← منقرأها هي بدل التصميم
+    private bool IsCustom(RenderRequest req) =>
+        !string.IsNullOrEmpty(req.CustomFolder) && req.CustomFolder.All(char.IsLetterOrDigit);
 
     public async Task<string?> RenderAsync(RenderRequest req)
     {
-        var indexPath = Path.Combine(_templatesRoot, req.TemplateFolder, "index.html");
+        var custom = IsCustom(req);
+        var indexPath = custom
+            ? Path.Combine(_customRoot, req.CustomFolder!, "index.html")
+            : Path.Combine(_templatesRoot, req.TemplateFolder, "index.html");
         if (!File.Exists(indexPath)) return null;
 
         var html = await File.ReadAllTextAsync(indexPath);
@@ -135,7 +145,8 @@ public class InvitationRenderer
         };
         var json = JsonSerializer.Serialize(wc); // بيعمل escape لـ < و > فآمن جوا <script>
 
-        html = HeadOpenRegex.Replace(html, m => m.Value + $"\n<base href=\"/t/{req.TemplateFolder}/\">", 1);
+        var baseHref = custom ? $"/c/{req.CustomFolder}/" : $"/t/{req.TemplateFolder}/";
+        html = HeadOpenRegex.Replace(html, m => m.Value + $"\n<base href=\"{baseHref}\">", 1);
 
         var headExtra = $"<script>window.WC={json};</script>\n";
         if (req.SkipIntro)
@@ -199,13 +210,24 @@ public class InvitationRenderer
         v["PageUrl"] = req.IsPreview ? req.BaseUrl : $"{req.BaseUrl}/i/{req.Slug}";
         var og = Path.Combine(_templatesRoot, req.TemplateFolder, "assets", "og.jpg");
         var custom = v.GetValueOrDefault(OrderRules.OgCustomKey);
-        v["OgImage"] = !req.IsPreview && !string.IsNullOrEmpty(custom)
+        var customOg = IsCustom(req) ? FindCustomOg(req.CustomFolder!) : null;
+        v["OgImage"] = customOg != null
+            ? $"{req.BaseUrl}/c/{req.CustomFolder}/{customOg}"      // صورة og.jpg جوا الدعوة الجاهزة (بالأسماء)
+            : !req.IsPreview && !string.IsNullOrEmpty(custom)
             ? req.BaseUrl + custom                                   // معاينة خاصة بالأسماء والتاريخ
             : File.Exists(og)
                 ? $"{req.BaseUrl}/t/{req.TemplateFolder}/assets/og.jpg"
                 : (req.CoverUrl != null ? req.BaseUrl + req.CoverUrl : "");
 
         return v;
+    }
+
+    // صورة معاينة الرابط بالدعوة الجاهزة: og.jpg بأول المجلد أو بـ assets/
+    private string? FindCustomOg(string folder)
+    {
+        foreach (var rel in new[] { "og.jpg", "assets/og.jpg" })
+            if (File.Exists(Path.Combine(_customRoot, folder, rel))) return rel;
+        return null;
     }
 
     private static string BuildEventIso(RenderRequest req)
