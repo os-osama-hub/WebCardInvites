@@ -15,17 +15,8 @@ namespace WebCard1.Server.Controllers;
 public class OrderStatusController : ControllerBase
 {
     private readonly AppDbContext _db;
-    private readonly NotificationService _notifier;
-    private readonly string _proofsRoot;
-    private const long MaxProofSize = 8 * 1024 * 1024; // 8MB
 
-    public OrderStatusController(AppDbContext db, NotificationService notifier, IWebHostEnvironment env)
-    {
-        _db = db;
-        _notifier = notifier;
-        // مجلد خاص، مش مكشوف للناس (ما في UseStaticFiles إله)
-        _proofsRoot = Path.Combine(env.ContentRootPath, "Storage", "Proofs");
-    }
+    public OrderStatusController(AppDbContext db) => _db = db;
     // GET api/orders/{token} ← حالة الطلب ومعلومات الدفع
     [HttpGet]
     public async Task<ActionResult<OrderDetailsDto>> Get(string token)
@@ -75,66 +66,5 @@ public class OrderStatusController : ControllerBase
             PaymentTransferReceiverCity = settings.GetValueOrDefault("TransferReceiverCity") ?? "",
             PaymentTransferReceiverPhone = settings.GetValueOrDefault("TransferReceiverPhone") ?? ""
         };
-    }
-
-    // POST api/orders/{token}/payment-proof ← رفع صورة الإيصال (CliQ أو حوالة)
-    [HttpPost("payment-proof")]
-    [EnableRateLimiting("uploads")]
-    [Consumes("multipart/form-data")]
-    [RequestSizeLimit(10 * 1024 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 10 * 1024 * 1024)]
-    public async Task<IActionResult> UploadProof(string token, [FromForm] PaymentProofDto dto)
-    {
-        var inv = await _db.Invitations.FirstOrDefaultAsync(i => i.InvitationManageToken == token);
-        if (inv == null) return NotFound();
-
-        // بس إذا بانتظار الدفع، أو مرفوض وبده يرفع مرة ثانية
-        if (inv.InvitationStatus is not (InvitationStatus.PendingPayment or InvitationStatus.Rejected))
-            return BadRequest("الطلب ما بيحتاج دفع هلأ.");
-
-        var file = dto.PaymentProofFile;
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-
-        if (file.Length == 0) return BadRequest("الملف فاضي.");
-        if (!FileChecks.ImageExt.Contains(ext)) return BadRequest("صورة الوصل لازم تكون jpg أو png أو webp.");
-        if (file.Length > MaxProofSize) return BadRequest("حجم الصورة لازم يكون أقل من 8MB.");
-        if (!await FileChecks.IsRealImageAsync(file)) return BadRequest("الملف مش صورة حقيقية.");
-
-        // الحوالة: اسم المرسل ورقم الحوالة إجباريين
-        string? senderName = null, mtcn = null;
-        if (inv.InvitationPaymentMethod == PaymentMethod.Transfer)
-        {
-            senderName = (dto.PaymentSenderName ?? "").Trim();
-            mtcn = new string((dto.PaymentMtcn ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
-
-            if (senderName.Length < 3) return BadRequest("اكتب اسم المرسل زي ما هو على الحوالة.");
-            if (mtcn.Length < 6 || mtcn.Length > 20) return BadRequest("رقم الحوالة (MTCN) مش صحيح.");
-        }
-
-        Directory.CreateDirectory(_proofsRoot);
-        var name = $"{Guid.NewGuid():N}{(ext == ".jpeg" ? ".jpg" : ext)}";
-
-        await using (var fs = System.IO.File.Create(Path.Combine(_proofsRoot, name)))
-            await file.CopyToAsync(fs);
-
-        // إذا كان في وصل قديم (طلب مرفوض)، منحذفه
-        if (!string.IsNullOrEmpty(inv.InvitationPaymentProofUrl))
-        {
-            var old = Path.Combine(_proofsRoot, Path.GetFileName(inv.InvitationPaymentProofUrl));
-            if (System.IO.File.Exists(old)) System.IO.File.Delete(old);
-        }
-
-        inv.InvitationPaymentProofUrl = name;                 // اسم الملف بس (مش رابط عام)
-        inv.InvitationStatus = InvitationStatus.PaymentSubmitted;
-        inv.InvitationPaymentSubmittedAt = DateTime.UtcNow;
-        inv.InvitationAdminNote = null;
-        inv.InvitationTransferSenderName = senderName;
-        inv.InvitationTransferMtcn = mtcn;
-
-        await _db.SaveChangesAsync();
-
-        // 🔔 إشعار لتلفونك + إيميل إلك
-        await _notifier.NotifyNewPaymentAsync(inv, $"{Request.Scheme}://{Request.Host}");
-        return Ok(new { ok = true });
     }
 }

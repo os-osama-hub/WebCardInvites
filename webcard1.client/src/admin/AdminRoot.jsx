@@ -3,8 +3,10 @@ import { NavLink, Route, Routes } from 'react-router-dom';
 import { api } from '../api';
 import LoginPage from './LoginPage';
 import SettingsPage from './SettingsPage';
-import OrdersPage from './OrdersPage';
-import OrderDetailsPage from './OrderDetailsPage';
+import InvitationsPage from './InvitationsPage';
+import InvitationNewPage from './InvitationNewPage';
+import InvitationDetailsPage from './InvitationDetailsPage';
+import FormRequestsPage from './FormRequestsPage';
 import TemplatesPage from './TemplatesPage';
 import CurrenciesPage from './CurrenciesPage';
 import CategoriesPage from './CategoriesPage';
@@ -30,9 +32,20 @@ export default function AdminRoot() {
         return () => els.forEach((e) => e.remove());
     }, []);
 
+    const [newRequests, setNewRequests] = useState(0);
+
     useEffect(() => {
         api.admin.me().then(setMe).catch(() => setMe(null));
     }, []);
+
+    // عدد طلبات الفورم الجديدة (للقائمة)
+    useEffect(() => {
+        if (!me) return;
+        const load = () => api.admin.formRequestsNewCount().then(setNewRequests).catch(() => { });
+        load();
+        const t = setInterval(load, 60000);
+        return () => clearInterval(t);
+    }, [me]);
 
     async function logout() {
         await api.admin.logout().catch(() => { });
@@ -46,7 +59,10 @@ export default function AdminRoot() {
         <div className="admin">
             <aside className="admin-nav">
                 <div className="admin-brand">WebCard <small>أدمن</small></div>
-                <NavLink to="/admin" end>📋 الطلبات</NavLink>
+                <NavLink to="/admin" end>💌 دعوات الزباين</NavLink>
+                <NavLink to="/admin/requests">
+                    📝 طلبات الفورم{newRequests > 0 && <span className="nav-count">{newRequests.toLocaleString('ar-JO-u-nu-latn')}</span>}
+                </NavLink>
                 <NavLink to="/admin/templates">🎨 التصاميم</NavLink>
                 <NavLink to="/admin/categories">📂 الأقسام</NavLink>
                 <NavLink to="/admin/currencies">💱 العملات</NavLink>
@@ -59,8 +75,11 @@ export default function AdminRoot() {
 
             <main className="admin-main">
                 <Routes>
-                    <Route index element={<OrdersPage />} />
-                    <Route path="orders/:id" element={<OrderDetailsPage />} />
+                    <Route index element={<InvitationsPage />} />
+                    <Route path="invitations/new" element={<InvitationNewPage />} />
+                    <Route path="invitations/:id" element={<InvitationDetailsPage />} />
+                    <Route path="orders/:id" element={<InvitationDetailsPage />} />
+                    <Route path="requests" element={<FormRequestsPage onCountChange={setNewRequests} />} />
                     <Route path="templates" element={<TemplatesPage />} />
                     <Route path="categories" element={<CategoriesPage />} />
                     <Route path="currencies" element={<CurrenciesPage />} />

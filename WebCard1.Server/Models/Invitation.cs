@@ -82,10 +82,7 @@ public class Invitation
     [MaxLength(300)]
     public string? InvitationAdminNote { get; set; }                 // سبب الرفض مثلاً
 
-    // ===== فورم الطلب + الدعوة الجاهزة =====
-    [MaxLength(2000)]
-    public string? InvitationCustomerNotes { get; set; }             // ملاحظات الزبون الخاصة من فورم الطلب
-
+    // ===== الدعوة الجاهزة =====
     [MaxLength(64)]
     public string? InvitationCustomFolder { get; set; }              // مجلد الدعوة الجاهزة (Storage/Custom/...)، فاضي = التصميم العادي
 

@@ -105,6 +105,8 @@ public class InvitationRenderer
         _customRoot = Path.Combine(env.ContentRootPath, "Storage", "Custom");
     }
 
+    private static readonly HashSet<string> ManagedByAddOns = new() { "rsvp", "rsvp_link", "wishes" };
+
     // الطلب إله دعوة جاهزة؟ ← منقرأها هي بدل التصميم
     private bool IsCustom(RenderRequest req) =>
         !string.IsNullOrEmpty(req.CustomFolder) && req.CustomFolder.All(char.IsLetterOrDigit);
@@ -126,8 +128,10 @@ public class InvitationRenderer
 
         // 1) حذف الأقسام اللي الزبون ما اختارها
         var templateFeatures = FeatureRegex.Matches(html).Select(m => m.Groups[1].Value).Distinct().ToList();
+        // الدعوة الجاهزة: كل اللي فيها مقصود، فبنشيل بس أقسام تأكيد الحضور والتهاني إذا مش مطلوبة
         foreach (var key in templateFeatures.Where(k => !chosen.Contains(k)))
-            html = RemoveFeature(html, key);
+            if (!custom || ManagedByAddOns.Contains(key))
+                html = RemoveFeature(html, key);
 
         // 2) تعبئة الفراغات (مع HtmlEncode عشان ما حدا يحط كود بالأسماء)
         var values = BuildValues(req);

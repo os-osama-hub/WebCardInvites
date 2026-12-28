@@ -43,6 +43,23 @@ public class NotificationService
         }
     }
 
+    // 📝 زبون عبّى فورم الطلب ← إشعار على تلفونك + إيميل إلك
+    public async Task NotifyNewFormRequestAsync(FormRequest r, string requestBaseUrl)
+    {
+        var url = $"{BaseUrl(requestBaseUrl)}/admin/requests";
+        var title = "📝 فورم طلب جديد";
+        var body = $"{r.FormRequestCustomerName} · {r.FormRequestTemplateName} · {r.FormRequestEventDate:yyyy-MM-dd}";
+
+        await SendPushToAdminsAsync(title, body, url);
+
+        var adminEmail = await SettingAsync("AdminEmail");
+        if (!string.IsNullOrWhiteSpace(adminEmail))
+        {
+            await _email.SendAsync(adminEmail, title, Layout(title,
+                $"<p>{Enc(body)}</p><p><a class=\"btn\" href=\"{url}\">افتح الطلبات</a></p>"));
+        }
+    }
+
     // ✅ أكّدت الطلب ← إيميل للزبون فيه الروابط
     public async Task NotifyApprovedAsync(Invitation inv, string requestBaseUrl)
     {

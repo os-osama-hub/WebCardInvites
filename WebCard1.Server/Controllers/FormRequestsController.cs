@@ -1,0 +1,100 @@
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using WebCard1.Server.Data;
+using WebCard1.Server.Dtos;
+using WebCard1.Server.Models;
+using WebCard1.Server.Services;
+
+namespace WebCard1.Server.Controllers;
+
+// POST api/form-requests ← فورم الطلب العام (/request): الزبون بيعبّي وبيبعت، وبيوصلك إشعار
+[ApiController]
+[Route("api/form-requests")]
+[EnableRateLimiting("public")]
+public class FormRequestsController : ControllerBase
+{
+    private readonly AppDbContext _db;
+    private readonly NotificationService _notifier;
+    private readonly ILogger<FormRequestsController> _log;
+
+    public FormRequestsController(AppDbContext db, NotificationService notifier, ILogger<FormRequestsController> log)
+    {
+        _db = db;
+        _notifier = notifier;
+        _log = log;
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(FormRequestCreateDto dto)
+    {
+        // فخ البوتات: إذا انعبّى، منرجّع نجاح وهمي وما منحفظ اشي
+        if (!string.IsNullOrWhiteSpace(dto.Website)) return StatusCode(201, new { ok = true });
+
+        var t = await _db.Templates.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.TemplateId == dto.FormRequestTemplateId && x.TemplateIsActive);
+        if (t == null) return BadRequest("اختار التصميم.");
+
+        var name = dto.FormRequestCustomerName.Trim();
+        if (name.Length < 2) return BadRequest("اكتب اسمك.");
+        var phone = OrderRules.CleanPhone(dto.FormRequestCustomerPhone);
+        if (phone == null) return BadRequest("رقم الواتساب مش صحيح.");
+
+        var eventType = dto.FormRequestEventType.Trim();
+        var owners = dto.FormRequestOwnerNames.Trim();
+        if (eventType.Length == 0 || owners.Length == 0) return BadRequest("في خانات مطلوبة لسا فاضية.");
+
+        var eventDate = dto.FormRequestEventDate!.Value.Date;
+        if (eventDate < DateTime.Today) return BadRequest("تاريخ المناسبة لازم يكون بالمستقبل.");
+
+        var time = dto.FormRequestTimeFrom?.Trim();
+        if (string.IsNullOrEmpty(time) || !TimeSpan.TryParse(time, out _)) time = null;
+
+        var map = dto.FormRequestMapUrl?.Trim();
+        if (string.IsNullOrEmpty(map) || !map.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) map = null;
+
+        // السعر: الأساسي + تأكيد الحضور + التهاني (بالدينار، بالسيرفر دايماً)
+        var addOns = await AddOnPrices(_db);
+        var total = t.TemplateBasePrice
+            + (dto.FormRequestRsvp ? addOns.GetValueOrDefault(InvitationAddOns.Rsvp) : 0)
+            + (dto.FormRequestWishes ? addOns.GetValueOrDefault(InvitationAddOns.Wishes) : 0);
+
+        var notes = dto.FormRequestNotes?.Trim();
+        var hall = dto.FormRequestHallName?.Trim();
+
+        var r = new FormRequest
+        {
+            FormRequestTemplateId = t.TemplateId,
+            FormRequestTemplateName = t.TemplateName,
+            FormRequestCustomerName = name,
+            FormRequestCustomerPhone = phone,
+            FormRequestEventType = eventType,
+            FormRequestOwnerNames = owners,
+            FormRequestEventDate = eventDate,
+            FormRequestTimeFrom = time,
+            FormRequestHallName = string.IsNullOrEmpty(hall) ? null : hall,
+            FormRequestMapUrl = map,
+            FormRequestRsvp = dto.FormRequestRsvp,
+            FormRequestWishes = dto.FormRequestWishes,
+            FormRequestTotalPrice = total,
+            FormRequestPaymentMethod = string.Equals(dto.FormRequestPaymentMethod, "Transfer", StringComparison.OrdinalIgnoreCase)
+                ? "Transfer" : "Cliq",
+            FormRequestNotes = string.IsNullOrEmpty(notes) ? null : notes
+        };
+
+        _db.FormRequests.Add(r);
+        await _db.SaveChangesAsync();
+
+        // 🔔 إشعار على تلفونك (لو فشل، الطلب انحفظ وبيبيّن عندك عادي)
+        try { await _notifier.NotifyNewFormRequestAsync(r, $"{Request.Scheme}://{Request.Host}"); }
+        catch (Exception ex) { _log.LogWarning(ex, "ما وصل إشعار فورم الطلب {Id}", r.FormRequestId); }
+
+        return StatusCode(201, new { ok = true });
+    }
+
+    // أسعار الإضافتين (rsvp و wishes) من جدول الميزات
+    internal static Task<Dictionary<string, decimal>> AddOnPrices(AppDbContext db) =>
+        db.Features.AsNoTracking()
+            .Where(f => InvitationAddOns.Keys.Contains(f.FeatureKey))
+            .ToDictionaryAsync(f => f.FeatureKey, f => f.FeaturePrice);
+}

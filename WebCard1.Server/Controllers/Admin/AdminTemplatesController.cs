@@ -303,7 +303,7 @@ public class AdminTemplatesController : ControllerBase
 
     // ===== دوال مساعدة =====
 
-    // بنستخدمها كمان لرفع الدعوات الجاهزة (AdminOrdersController)
+    // بنستخدمها كمان لرفع الدعوات الجاهزة (AdminInvitationsController)
     internal static void ExtractZipSafely(IFormFile zipFile, string destDir)
     {
         Directory.CreateDirectory(destDir);
