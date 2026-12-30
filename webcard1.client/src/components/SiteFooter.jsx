@@ -1,26 +1,20 @@
 import { Link } from 'react-router-dom';
+import { CircleHelp, Heart, House, LayoutGrid, Tag } from 'lucide-react';
+import { InstagramIcon as Instagram, WhatsAppIcon } from './ui/brand-icons';
 import { BRAND } from '../brand';
 import { waNumber } from '../api';
 import { useSiteSettings } from '../useSiteSettings';
 import Logo from './Logo';
+import { Button } from './ui/button';
 
-function InstagramIcon() {
-    return (
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <circle cx="17.3" cy="6.7" r="1.2" fill="currentColor" />
-        </svg>
-    );
-}
+const LINKS = [
+    { to: '/', label: 'الرئيسية', icon: House },
+    { to: '/designs', label: 'التصاميم', icon: LayoutGrid },
+    { to: '/#pricing', label: 'الأسعار', icon: Tag },
+    { to: '/#faq', label: 'أسئلة شائعة', icon: CircleHelp },
+];
 
-function WhatsAppIcon() {
-    return (
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" />
-        </svg>
-    );
-}
+const socialClass = 'inline-flex size-10 items-center justify-center rounded-full border border-gold/30 text-gold no-underline transition-colors hover:bg-gold/10';
 
 export default function SiteFooter() {
     const settings = useSiteSettings();
@@ -28,38 +22,71 @@ export default function SiteFooter() {
 
     return (
         <footer className="ftr">
-            <div className="ftr-inner">
-                <div className="ftr-col ftr-brand">
-                    <Logo variant="dark" />
-                    <p>{BRAND.tagline}. صمّم دعوة مناسبتك وشاركها مع ضيوفك برابط واحد.</p>
-                </div>
-
-                <div className="ftr-col">
-                    <h4>روابط سريعة</h4>
-                    <Link to="/">الرئيسية</Link>
-                    <Link to="/designs">التصاميم</Link>
-                    <Link to="/#how">كيف بتشتغل</Link>
-                    <Link to="/#pricing">الأسعار</Link>
-                    <Link to="/#faq">أسئلة شائعة</Link>
-                </div>
-
-                <div className="ftr-col">
-                    <h4>تواصل معنا</h4>
-                    <a className="ftr-social" href={BRAND.instagram} target="_blank" rel="noopener noreferrer">
-                        <InstagramIcon />
-                        <span dir="ltr">{BRAND.name}</span>
-                    </a>
-                    {wa && (
-                        <a className="ftr-social" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer">
-                            <WhatsAppIcon />
-                            <span>واتساب</span>
-                        </a>
-                    )}
+            {/* شريط الطلب */}
+            <div className="mx-auto w-[min(1200px,100%)] px-4 pt-6 sm:px-5">
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold/25 bg-navy-soft p-5">
+                    <div>
+                        <b className="block text-lg font-semibold text-white">جاهز لدعوة مناسبتك؟</b>
+                        <span className="text-sm text-mist">اختار تصميمك وابعتلنا، والباقي علينا.</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="gold">
+                            <Link to="/designs"><LayoutGrid aria-hidden="true" /> شوف التصاميم</Link>
+                        </Button>
+                        <Button asChild variant="outline-gold">
+                            <a href={BRAND.instagram} target="_blank" rel="noopener noreferrer">
+                                <Instagram aria-hidden="true" /> راسلنا
+                            </a>
+                        </Button>
+                    </div>
                 </div>
             </div>
 
-            <div className="ftr-bottom">
-                © {new Date().getFullYear()} {BRAND.name}. جميع الحقوق محفوظة.
+            <div className="mx-auto grid w-[min(1200px,100%)] gap-8 px-5 py-9 sm:grid-cols-[1.4fr_1fr_1fr]">
+                <div>
+                    <Logo variant="dark" />
+                    <p className="mt-3 text-sm leading-7 text-mist">{BRAND.tagline}. شاركها مع ضيوفك برابط واحد.</p>
+                </div>
+
+                <div>
+                    <h4 className="mb-3 text-sm font-semibold text-gold">روابط سريعة</h4>
+                    <ul className="m-0 list-none space-y-1 p-0">
+                        {LINKS.map((l) => (
+                            <li key={l.to}>
+                                <Link to={l.to} className="flex items-center gap-2 py-1 text-[15px] text-[#d8d2c4] no-underline transition-colors hover:text-white">
+                                    <l.icon className="size-4 text-steel" aria-hidden="true" /> {l.label}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 className="mb-3 text-sm font-semibold text-gold">تواصل معنا</h4>
+                    <a href={BRAND.instagram} target="_blank" rel="noopener noreferrer" dir="ltr"
+                        className="mb-3 inline-block text-[15px] text-[#d8d2c4] no-underline hover:text-white">
+                        {BRAND.instagramHandle}
+                    </a>
+                    <div className="flex gap-2">
+                        <a className={socialClass} href={BRAND.instagram} target="_blank" rel="noopener noreferrer" aria-label="إنستغرام">
+                            <Instagram className="size-[18px]" aria-hidden="true" />
+                        </a>
+                        {wa && (
+                            <a className={socialClass} href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label="واتساب">
+                                <WhatsAppIcon className="size-[18px]" aria-hidden="true" />
+                            </a>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            <div className="border-t border-gold/20">
+                <div className="mx-auto flex w-[min(1200px,100%)] flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-xs text-steel">
+                    <span>© {new Date().getFullYear()} {BRAND.name}. جميع الحقوق محفوظة.</span>
+                    <span className="inline-flex items-center gap-1">
+                        صُنع بـ <Heart className="size-3.5 fill-gold text-gold" aria-hidden="true" /> في الأردن
+                    </span>
+                </div>
             </div>
         </footer>
     );

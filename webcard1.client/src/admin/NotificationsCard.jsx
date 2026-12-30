@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { Button } from '../components/ui/button';
 
 // المفتاح العام من base64url ← Uint8Array (المتصفح بيطلبه هيك)
 function urlBase64ToUint8Array(base64) {
@@ -91,10 +92,10 @@ export default function NotificationsCard() {
                             : 'فعّلها على كل جهاز بدك يوصلك عليه إشعار (تلفونك، اللابتوب...).'}
                     </p>
                     <div className="notif-actions">
-                        <button type="button" className="btn-small" disabled={busy} onClick={enable}>
+                        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={enable}>
                             {busy ? 'لحظة…' : 'تفعيل الإشعارات على هالجهاز'}
-                        </button>
-                        <button type="button" className="link-btn" onClick={test}>إرسال إشعار تجربة</button>
+                        </Button>
+                        <Button type="button" variant="link" onClick={test}>إرسال إشعار تجربة</Button>
                     </div>
                 </>
             )}

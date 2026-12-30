@@ -4,6 +4,7 @@ import { api, toArabicNumber } from '../api';
 import { useCurrency } from '../currency';
 import { useSiteSettings } from '../useSiteSettings';
 import DesignCard, { DesignCardSkeleton } from '../components/DesignCard';
+import { Button } from '../components/ui/button';
 
 const FEATURES = [
     { icon: '🔗', title: 'رابط واحد للكل', text: 'بتبعته على الواتساب أو الإنستغرام لكل ضيوفك بثواني، وصورة الدعوة على الواتساب بتطلع مكتوب عليها أسماءكم.' },
@@ -88,8 +89,8 @@ export default function HomePage() {
                         وموقع القاعة، وتأكيد حضور. وكله من تلفونك.
                     </p>
                     <div className="hero2-btns">
-                        <Link to="/designs" className="btn-primary">تصفح التصاميم</Link>
-                        <Link to="/#about" className="btn-outline">شو هي الدعوة الإلكترونية؟</Link>
+                        <Button asChild variant="default"><Link to="/designs">تصفح التصاميم</Link></Button>
+                        <Button asChild variant="outline"><Link to="/#about">شو هي الدعوة الإلكترونية؟</Link></Button>
                     </div>
                 </div>
 
@@ -172,7 +173,7 @@ export default function HomePage() {
                             : featured.map((t) => <DesignCard key={t.templateId} t={t} />)}
                     </div>
                     <div className="center-btn">
-                        <Link to="/designs" className="btn-outline">شوف كل التصاميم ←</Link>
+                        <Button asChild variant="outline"><Link to="/designs">شوف كل التصاميم ←</Link></Button>
                     </div>
                 </section>
             )}
@@ -203,7 +204,7 @@ export default function HomePage() {
                                     {money(pkg.packagePrice)}
                                 </p>
                                 <p className="pcard-desc">{pkg.packageDescription}</p>
-                                <Link to="/designs" className="btn-primary">اختار تصميمك</Link>
+                                <Button asChild variant="default"><Link to="/designs">اختار تصميمك</Link></Button>
                             </div>
                         )}
 
@@ -241,12 +242,7 @@ export default function HomePage() {
                 </div>
             </section>
 
-            {/* ===== دعوة للطلب ===== */}
-            <section className="cta-band">
-                <h2>جاهز تبلش دعوتك؟</h2>
-                <p>اختار تصميمك وعبّي بياناتك بدقائق.</p>
-                <Link to="/designs" className="btn-light">صمّم دعوتك هلأ</Link>
-            </section>
+            {/* دعوة الطلب صارت بالفوتر (بكل الصفحات) */}
         </div>
     );
 }

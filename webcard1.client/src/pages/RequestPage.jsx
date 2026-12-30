@@ -5,6 +5,7 @@ import { useCurrency } from '../currency';
 import { useSiteSettings } from '../useSiteSettings';
 import { BRAND } from '../brand';
 import { copyText } from '../copyText';
+import { Button } from '../components/ui/button';
 
 // فورم الطلب العام: مش ظاهر بالمنيو ولا بالكتالوج، بتبعت رابطه للزبون بعد ما تحكي معه
 // /request أو /request?design=4 (التصميم بيكون مختار)
@@ -43,9 +44,9 @@ function useNoIndex(title) {
 function CopyBtn({ text }) {
     const [done, setDone] = useState(false);
     return (
-        <button
+        <Button
             type="button"
-            className="copy-btn"
+            variant="outline" size="xs"
             onClick={(e) => {
                 e.stopPropagation();
                 copyText(text).then((ok) => {
@@ -56,7 +57,7 @@ function CopyBtn({ text }) {
             }}
         >
             {done ? '✓ تم النسخ' : 'نسخ'}
-        </button>
+        </Button>
     );
 }
 
@@ -181,9 +182,9 @@ export default function RequestPage() {
                 <div className="okc">✓</div>
                 <h1>وصلتنا معلوماتك 🤍</h1>
                 <p className="hint">رح نجهّز دعوتك ونتواصل معك على الواتساب أو إنستغرام بأقرب وقت.</p>
-                <a className="btn-outline" href={BRAND.instagram} target="_blank" rel="noopener noreferrer">
+                <Button asChild variant="outline"><a href={BRAND.instagram} target="_blank" rel="noopener noreferrer">
                     {BRAND.instagramHandle}
-                </a>
+                </a></Button>
             </div>
         );
     }
@@ -425,9 +426,9 @@ export default function RequestPage() {
                         <small>المجموع</small>
                         <b>{details ? money(total) : '—'}</b>
                     </div>
-                    <button type="submit" className="btn-primary">
+                    <Button type="submit" variant="default">
                         إرسال الطلب
-                    </button>
+                    </Button>
                     {error && !confirming && <p className="form-error">{error}</p>}
                 </div>
             </form>
@@ -487,17 +488,17 @@ export default function RequestPage() {
                         </dl>
                         {error && <p className="form-error">{error}</p>}
                         <div className="cm-btns">
-                            <button
+                            <Button
                                 type="button"
-                                className="btn-outline"
+                                variant="outline"
                                 disabled={sending}
                                 onClick={() => setConfirming(false)}
                             >
                                 رجوع للتعديل
-                            </button>
-                            <button type="button" className="btn-primary cm-send" disabled={sending} onClick={send}>
+                            </Button>
+                            <Button type="button" variant="default" disabled={sending} onClick={send}>
                                 {sending ? 'جاري الإرسال…' : 'تأكيد وإرسال'}
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>

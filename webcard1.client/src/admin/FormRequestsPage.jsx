@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, formatPrice, waNumber } from '../api';
 import { formatDate, timeAgo } from './orderUtils';
+import { Button } from '../components/ui/button';
+import { Check, Plus, Undo2 } from 'lucide-react';
 
 // طلبات الفورم: المعلومات اللي بعتوها الزباين من /request
 export default function FormRequestsPage({ onCountChange }) {
@@ -87,11 +89,11 @@ export default function FormRequestsPage({ onCountChange }) {
                     </dl>
                     {r.formRequestNotes && <p className="cust-notes">{r.formRequestNotes}</p>}
                     <div className="fr-btns">
-                        <button type="button" className="btn-approve" onClick={() => makeInvitation(r)}>➕ اعمل دعوة</button>
-                        <button type="button" className="btn-outline" onClick={() => toggle(r)}>
-                            {r.formRequestIsHandled ? '↩️ رجّعه' : '✓ خلصته'}
-                        </button>
-                        <button type="button" className="link-btn danger" onClick={() => remove(r)}>حذف</button>
+                        <Button type="button" variant="success" onClick={() => makeInvitation(r)}><Plus aria-hidden="true" /> اعمل دعوة</Button>
+                        <Button type="button" variant="outline" onClick={() => toggle(r)}>
+                            {r.formRequestIsHandled ? <><Undo2 aria-hidden="true" /> رجّعه</> : <><Check aria-hidden="true" /> خلصته</>}
+                        </Button>
+                        <Button type="button" className="text-[#b3412b]" variant="link" onClick={() => remove(r)}>حذف</Button>
                     </div>
                 </section>
             ))}

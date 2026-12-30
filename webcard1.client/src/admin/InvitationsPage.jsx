@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatPrice } from '../api';
 import { StatusBadge, formatDate } from './orderUtils';
+import { Button } from '../components/ui/button';
+import { Plus } from 'lucide-react';
 
 // دعوات الزباين: كل دعوة إلها ملف جاهز ورابط على الموقع
 export default function InvitationsPage() {
@@ -27,7 +29,7 @@ export default function InvitationsPage() {
         <div>
             <div className="inv-top">
                 <h1 className="admin-title">دعوات الزباين</h1>
-                <Link to="/admin/invitations/new" className="btn-approve inv-new">➕ دعوة جديدة</Link>
+                <Button asChild variant="success"><Link to="/admin/invitations/new"><Plus aria-hidden="true" /> دعوة جديدة</Link></Button>
             </div>
 
             <input className="inv-search" placeholder="🔍 دوّر بالاسم أو الرابط أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} />

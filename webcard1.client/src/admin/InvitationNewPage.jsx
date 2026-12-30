@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import InvitationFields, { checkFields, toBody } from './InvitationFields';
+import { Check } from 'lucide-react';
+import { Button } from '../components/ui/button';
 
 // دعوة جديدة: البيانات + ملف الدعوة الجاهز (zip)
 // ممكن تيجي معبّاية من "طلبات الفورم" (location.state)
@@ -64,9 +66,9 @@ export default function InvitationNewPage() {
             </section>
 
             {error && <p className="form-error">{error}</p>}
-            <button type="submit" className="btn-approve inv-save" disabled={busy}>
-                {busy ? 'جاري الرفع…' : '✅ احفظ وشغّل الدعوة'}
-            </button>
+            <Button type="submit" variant="success" size="lg" block loading={busy}>
+                {busy ? 'جاري الرفع…' : <><Check aria-hidden="true" /> احفظ وشغّل الدعوة</>}
+            </Button>
         </form>
     );
 }
