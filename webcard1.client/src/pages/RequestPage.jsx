@@ -6,25 +6,36 @@ import { useSiteSettings } from '../useSiteSettings';
 import { BRAND } from '../brand';
 import { copyText } from '../copyText';
 import { Button } from '../components/ui/button';
+import { FIELD_GROUPS, FIELD_META, SYSTEM_FIELDS, VERSES } from '../fieldMeta';
 
 // فورم الطلب العام: مش ظاهر بالمنيو ولا بالكتالوج، بتبعت رابطه للزبون بعد ما تحكي معه
 // /request أو /request?design=4 (التصميم بيكون مختار)
 
 const ADD_ONS = ['rsvp', 'wishes'];
-const EVENT_TYPES = ['حفل زفاف', 'خطوبة', 'حنّة', 'تخرّج', 'عقد قران', 'عيد ميلاد'];
 
 const EMPTY = {
     customerName: '',
     customerPhone: '',
-    eventType: '',
-    ownerNames: '',
     eventDate: '',
-    timeFrom: '',
-    hallName: '',
-    mapUrl: '',
     notes: '',
     website: '', // فخ للبوتات
 };
+
+// خانات مطلوبة (إذا موجودة بالتصميم)، زي المحرر القديم
+const REQUIRED = ['EventType', 'GroomName', 'BrideName', 'GradName', 'HallName', 'TimeFrom'];
+
+// الخانات القصيرة بتنعرض جنب بعض (زي المحرر القديم)
+const HALF_FIELDS = new Set([
+    'GroomName', 'BrideName', 'GroomFamily', 'BrideFamily', 'GroomParent', 'BrideParent',
+    'TimeFrom', 'TimeTo', 'GatherTime', 'GatherPlace', 'ZaffaTime', 'ZaffaPlace',
+    'GradName', 'GradFamily', 'GradMajor', 'GradUniversity',
+    'Journey1Year', 'Journey1Title', 'Journey2Year', 'Journey2Title', 'Journey3Year', 'Journey3Title',
+    'Journey4Year', 'Journey4Title', 'Journey5Year', 'Journey5Title',
+    'Program1Time', 'Program1Title', 'Program2Time', 'Program2Title', 'Program3Time', 'Program3Title',
+    'Program4Time', 'Program4Title', 'Program5Time', 'Program5Title',
+]);
+
+const arDigits = (n) => String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]);
 
 function useNoIndex(title) {
     useEffect(() => {
@@ -73,6 +84,8 @@ export default function RequestPage() {
     const [features, setFeatures] = useState([]);
     const [pricing, setPricing] = useState([]);
     const [f, setF] = useState(EMPTY);
+    const [values, setValues] = useState({}); // خانات التصميم
+    const setValue = (key, v) => setValues((prev) => ({ ...prev, [key]: v }));
     const [method, setMethod] = useState('Cliq');
     const [error, setError] = useState('');
     const [confirming, setConfirming] = useState(false);
@@ -101,7 +114,19 @@ export default function RequestPage() {
         if (!templateId) return;
         let alive = true;
         api.template(templateId)
-            .then((d) => alive && setDetails(d))
+            .then((d) => {
+                if (!alive) return;
+                setDetails(d);
+                // قيم جاهزة كمثال (محطات التخرّج، برنامج الليلة، الآية)، والزبون بيعدّلها
+                const year = new Date().getFullYear();
+                const defaults = { Verse: VERSES[0] };
+                for (const key of d.templateFields) {
+                    const m = FIELD_META[key];
+                    if (m?.default) defaults[key] = m.default;
+                    else if (m?.defaultYear !== undefined) defaults[key] = arDigits(year + m.defaultYear);
+                }
+                setValues((v) => ({ ...defaults, ...v }));
+            })
             .catch(() => alive && setDetails(null));
         return () => {
             alive = false;
@@ -127,15 +152,35 @@ export default function RequestPage() {
 
     const today = new Date().toISOString().slice(0, 10);
 
+    // مجموعات الخانات (بس الموجودة بالتصميم)، بنفس ترتيب المحرر القديم
+    const groups = useMemo(() => {
+        if (!details) return [];
+        const inTemplate = new Set(details.templateFields.filter((k) => !SYSTEM_FIELDS.has(k)));
+        const used = new Set();
+        const result = [];
+        for (const g of FIELD_GROUPS) {
+            const fields = g.fields.filter((k) => inTemplate.has(k));
+            fields.forEach((k) => used.add(k));
+            if (!fields.length) continue;
+            const title = g.title === 'العرسان' && !fields.includes('GroomName') ? 'العروس' : g.title;
+            result.push({ ...g, title, fields });
+        }
+        const rest = [...inTemplate].filter((k) => !used.has(k));
+        if (rest.length) result.push({ title: 'تفاصيل أخرى', fields: rest });
+        return result;
+    }, [details]);
+    const fieldKeys = groups.flatMap((g) => g.fields);
+
     function check() {
         if (!templateId) return 'اختار التصميم.';
         if (f.customerName.trim().length < 2) return 'اكتب اسمك.';
         if (f.customerPhone.replace(/\D/g, '').length < 9) return 'اكتب رقم واتساب صحيح.';
-        if (!f.eventType.trim()) return 'اختار نوع المناسبة.';
-        if (!f.ownerNames.trim()) return 'اكتب أسماء أصحاب المناسبة.';
         if (!f.eventDate) return 'اختار تاريخ المناسبة.';
         if (f.eventDate < today) return 'تاريخ المناسبة لازم يكون بالمستقبل.';
-        if (f.mapUrl.trim() && !/^https:\/\//i.test(f.mapUrl.trim())) return 'رابط الموقع لازم يبدأ بـ https://';
+        const missing = fieldKeys.find((k) => REQUIRED.includes(k) && !(values[k] ?? '').trim());
+        if (missing) return `عبّي خانة "${FIELD_META[missing]?.label ?? missing}".`;
+        const badUrl = fieldKeys.find((k) => FIELD_META[k]?.type === 'url' && (values[k] ?? '').trim() && !/^https:\/\//i.test(values[k].trim()));
+        if (badUrl) return `"${FIELD_META[badUrl].label}" لازم يبدأ بـ https://`;
         return '';
     }
 
@@ -154,12 +199,10 @@ export default function RequestPage() {
                 formRequestTemplateId: Number(templateId),
                 formRequestCustomerName: f.customerName.trim(),
                 formRequestCustomerPhone: f.customerPhone.trim(),
-                formRequestEventType: f.eventType.trim(),
-                formRequestOwnerNames: f.ownerNames.trim(),
                 formRequestEventDate: f.eventDate,
-                formRequestTimeFrom: f.timeFrom || null,
-                formRequestHallName: f.hallName.trim() || null,
-                formRequestMapUrl: f.mapUrl.trim() || null,
+                formRequestValues: Object.fromEntries(
+                    fieldKeys.map((k) => [k, (values[k] ?? '').trim()]).filter(([, v]) => v),
+                ),
                 formRequestRsvp: features.includes('rsvp'),
                 formRequestWishes: features.includes('wishes'),
                 formRequestNotes: f.notes.trim() || null,
@@ -175,6 +218,92 @@ export default function RequestPage() {
             setConfirming(false);
         }
     }
+
+    // ===== خانة وحدة (زي المحرر القديم) =====
+    function renderField(key) {
+        const meta = FIELD_META[key] ?? { label: key };
+        const v = values[key] ?? '';
+        const half = HALF_FIELDS.has(key);
+        const required = REQUIRED.includes(key);
+        const label = (
+            <span className="fld-label">
+                {meta.label}
+                {required && <i className="req"> *</i>}
+            </span>
+        );
+
+        switch (meta.type) {
+            case 'textarea':
+                return (
+                    <label className={half ? 'fld' : 'fld wide'} key={key}>
+                        {label}
+                        <textarea rows={3} maxLength={200} value={v} placeholder={meta.placeholder}
+                            onChange={(e) => setValue(key, e.target.value)} />
+                    </label>
+                );
+            case 'time':
+                return (
+                    <label className="fld" key={key}>
+                        {label}
+                        <input type="time" value={v} onChange={(e) => setValue(key, e.target.value)} />
+                    </label>
+                );
+            case 'url':
+                return (
+                    <label className="fld wide" key={key}>
+                        {label}
+                        <input type="url" dir="ltr" maxLength={300} value={v} placeholder={meta.placeholder}
+                            onChange={(e) => setValue(key, e.target.value)} />
+                    </label>
+                );
+            case 'image':
+            case 'audio':
+                // الصور والأغاني بتنبعت على إنستغرام
+                return (
+                    <div className="fld wide" key={key}>
+                        {label}
+                        <p className="hint">ابعتيها إلنا على إنستغرام <span dir="ltr">{BRAND.instagramHandle}</span> بعد ما تبعتي الفورم.</p>
+                    </div>
+                );
+            case 'verse': {
+                const custom = !VERSES.includes(v);
+                return (
+                    <div className="fld wide" key={key}>
+                        {label}
+                        <select value={custom ? '__custom' : v}
+                            onChange={(e) => setValue(key, e.target.value === '__custom' ? '' : e.target.value)}>
+                            {VERSES.map((x) => <option key={x} value={x}>{x}</option>)}
+                            <option value="__custom">بدي أكتب بنفسي</option>
+                        </select>
+                        {custom && (
+                            <textarea rows={2} maxLength={160} value={v} placeholder="اكتب الآية أو الدعاء"
+                                onChange={(e) => setValue(key, e.target.value)} />
+                        )}
+                    </div>
+                );
+            }
+            default:
+                return (
+                    <label className={half ? 'fld' : 'fld wide'} key={key}>
+                        {label}
+                        <input type="text" maxLength={100} value={v} placeholder={meta.placeholder}
+                            onChange={(e) => setValue(key, e.target.value)} />
+                    </label>
+                );
+        }
+    }
+
+    const dateField = (
+        <label className="fld wide date-fld">
+            <span className="fld-label">تاريخ المناسبة <i className="req">*</i></span>
+            <input type="date" min={today} value={f.eventDate} onChange={set('eventDate')} />
+        </label>
+    );
+
+    // ملخص للتأكيد: الخانات المعبّاية (بدون الطويلة)
+    const summary = fieldKeys
+        .filter((k) => (values[k] ?? '').trim() && !['textarea', 'verse', 'image', 'audio'].includes(FIELD_META[k]?.type))
+        .slice(0, 8);
 
     if (done) {
         return (
@@ -261,58 +390,31 @@ export default function RequestPage() {
                     </div>
                 </section>
 
-                <section className="box">
-                    <h3>المناسبة</h3>
-                    <div className="fields">
-                        <label className="fld">
-                            <span className="fld-label">
-                                نوع المناسبة <i className="req">*</i>
-                            </span>
-                            <input list="event-types" value={f.eventType} onChange={set('eventType')} maxLength={60} />
-                            <datalist id="event-types">
-                                {EVENT_TYPES.map((x) => (
-                                    <option key={x} value={x} />
-                                ))}
-                            </datalist>
-                        </label>
-                        <label className="fld">
-                            <span className="fld-label">
-                                أسماء أصحاب المناسبة <i className="req">*</i>
-                            </span>
-                            <input
-                                value={f.ownerNames}
-                                onChange={set('ownerNames')}
-                                maxLength={150}
-                                placeholder="مثلاً: أحمد و سارة"
-                            />
-                        </label>
-                        <label className="fld">
-                            <span className="fld-label">
-                                التاريخ <i className="req">*</i>
-                            </span>
-                            <input type="date" min={today} value={f.eventDate} onChange={set('eventDate')} />
-                        </label>
-                        <label className="fld">
-                            <span className="fld-label">الساعة</span>
-                            <input type="time" value={f.timeFrom} onChange={set('timeFrom')} />
-                        </label>
-                        <label className="fld">
-                            <span className="fld-label">اسم القاعة / المكان</span>
-                            <input value={f.hallName} onChange={set('hallName')} maxLength={150} />
-                        </label>
-                        <label className="fld">
-                            <span className="fld-label">رابط الموقع على الخريطة</span>
-                            <input
-                                type="url"
-                                dir="ltr"
-                                value={f.mapUrl}
-                                onChange={set('mapUrl')}
-                                maxLength={500}
-                                placeholder="https://maps.app.goo.gl/..."
-                            />
-                        </label>
-                    </div>
-                </section>
+                {/* ===== خانات التصميم (نفس المحرر القديم) ===== */}
+                {details ? (
+                    <>
+                        {!groups.some((g) => g.id === 'when') && (
+                            <section className="box">
+                                <h3>موعد الحفلة</h3>
+                                {dateField}
+                            </section>
+                        )}
+                        {groups.map((g) => (
+                            <section className="box" key={g.title}>
+                                <h3>{g.title}</h3>
+                                {g.hint && <p className="hint">{g.hint}</p>}
+                                {g.id === 'when' && dateField}
+                                <div className={g.layout === 'time-place' ? 'fields tp' : g.layout === 'journey' ? 'fields jr' : 'fields'}>
+                                    {g.fields.map(renderField)}
+                                </div>
+                            </section>
+                        ))}
+                    </>
+                ) : templateId ? (
+                    <p className="empty">جاري تحميل خانات التصميم…</p>
+                ) : (
+                    <p className="hint">اختار التصميم وبتطلعلك خاناته.</p>
+                )}
 
                 {addOns.length > 0 && (
                     <section className="box">
@@ -451,26 +553,15 @@ export default function RequestPage() {
                                 <dd dir="ltr">{f.customerPhone}</dd>
                             </div>
                             <div>
-                                <dt>المناسبة</dt>
-                                <dd>{f.eventType}</dd>
-                            </div>
-                            <div>
-                                <dt>الأسماء</dt>
-                                <dd>{f.ownerNames}</dd>
-                            </div>
-                            <div>
                                 <dt>التاريخ</dt>
-                                <dd dir="ltr">
-                                    {f.eventDate}
-                                    {f.timeFrom ? ` · ${f.timeFrom}` : ''}
-                                </dd>
+                                <dd dir="ltr">{f.eventDate}</dd>
                             </div>
-                            {f.hallName && (
-                                <div>
-                                    <dt>المكان</dt>
-                                    <dd>{f.hallName}</dd>
+                            {summary.map((k) => (
+                                <div key={k}>
+                                    <dt>{FIELD_META[k]?.label ?? k}</dt>
+                                    <dd>{values[k]}</dd>
                                 </div>
-                            )}
+                            ))}
                             {chosenNames.length > 0 && (
                                 <div>
                                     <dt>الإضافات</dt>

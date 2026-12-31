@@ -54,23 +54,11 @@ public class FormRequestCreateDto
     [Required, MaxLength(20)]
     public string FormRequestCustomerPhone { get; set; } = "";
 
-    [Required, MaxLength(60)]
-    public string FormRequestEventType { get; set; } = "";
-
-    [Required, MaxLength(150)]
-    public string FormRequestOwnerNames { get; set; } = "";
-
     [Required]
     public DateTime? FormRequestEventDate { get; set; }
 
-    [MaxLength(10)]
-    public string? FormRequestTimeFrom { get; set; }
-
-    [MaxLength(150)]
-    public string? FormRequestHallName { get; set; }
-
-    [MaxLength(500)]
-    public string? FormRequestMapUrl { get; set; }
+    // خانات التصميم (نفس خانات المحرر القديم)
+    public Dictionary<string, string>? FormRequestValues { get; set; }
 
     public bool FormRequestRsvp { get; set; }
     public bool FormRequestWishes { get; set; }

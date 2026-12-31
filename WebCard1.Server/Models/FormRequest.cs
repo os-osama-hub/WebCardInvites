@@ -21,7 +21,7 @@ public class FormRequest
     [Required, MaxLength(20)]
     public string FormRequestCustomerPhone { get; set; } = "";
 
-    // ===== المناسبة =====
+    // ===== المناسبة (ملخص من خانات التصميم، للقائمة والإشعار) =====
     [Required, MaxLength(60)]
     public string FormRequestEventType { get; set; } = "";
 
@@ -38,6 +38,10 @@ public class FormRequest
 
     [MaxLength(500)]
     public string? FormRequestMapUrl { get; set; }
+
+    // خانات التصميم نفسها (زي المحرر القديم): {"GroomName":"أحمد", ...}
+    [Required]
+    public string FormRequestValuesJson { get; set; } = "{}";
 
     // ===== الإضافات والسعر =====
     public bool FormRequestRsvp { get; set; }

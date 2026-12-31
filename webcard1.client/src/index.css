@@ -4643,3 +4643,4 @@ button.dbtn { border: 0; font: inherit; font-size: 14px; font-weight: 600; curso
 .fr-head h3 { margin: 0; }
 .fr-card .cust-notes { margin-top: 12px; }
 .fr-btns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.fr-val { white-space: pre-wrap; }

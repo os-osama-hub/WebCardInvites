@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using WebCard1.Server.Data;
@@ -40,18 +41,27 @@ public class FormRequestsController : ControllerBase
         var phone = OrderRules.CleanPhone(dto.FormRequestCustomerPhone);
         if (phone == null) return BadRequest("رقم الواتساب مش صحيح.");
 
-        var eventType = dto.FormRequestEventType.Trim();
-        var owners = dto.FormRequestOwnerNames.Trim();
-        if (eventType.Length == 0 || owners.Length == 0) return BadRequest("في خانات مطلوبة لسا فاضية.");
-
         var eventDate = dto.FormRequestEventDate!.Value.Date;
         if (eventDate < DateTime.Today) return BadRequest("تاريخ المناسبة لازم يكون بالمستقبل.");
 
-        var time = dto.FormRequestTimeFrom?.Trim();
-        if (string.IsNullOrEmpty(time) || !TimeSpan.TryParse(time, out _)) time = null;
+        // خانات التصميم: بس الموجودة فيه، والمطلوبة لازم تتعبى
+        var templateFields = JsonSerializer.Deserialize<List<string>>(t.TemplateFieldsJson) ?? new();
+        var values = OrderRules.CleanValues(dto.FormRequestValues, templateFields);
+        values.Remove(OrderRules.OgCustomKey);
+        if (OrderRules.RequiredFields.Any(f => templateFields.Contains(f) && !values.ContainsKey(f)))
+            return BadRequest("في خانات مطلوبة لسا فاضية.");
+        foreach (var key in values.Keys.Where(k => k.EndsWith("Url")).ToList())
+            if (!values[key].StartsWith("https://", StringComparison.OrdinalIgnoreCase)) values.Remove(key);
 
-        var map = dto.FormRequestMapUrl?.Trim();
-        if (string.IsNullOrEmpty(map) || !map.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) map = null;
+        string? V(string key) => values.TryGetValue(key, out var v) ? v : null;
+
+        // ملخص للقائمة: مين أصحاب المناسبة
+        var owners = V("GroomName") != null && V("BrideName") != null ? $"{V("GroomName")} و {V("BrideName")}"
+            : V("BrideName") ?? (V("GradName") != null ? $"{V("GradName")} {V("GradFamily")}".Trim() : null)
+            ?? name;
+        var eventType = V("EventType") ?? (string.IsNullOrWhiteSpace(t.TemplateCategory) ? "مناسبة" : t.TemplateCategory);
+        var time = V("TimeFrom");
+        if (time != null && !TimeSpan.TryParse(time, out _)) time = null;
 
         // السعر: الأساسي + تأكيد الحضور + التهاني (بالدينار، بالسيرفر دايماً)
         var addOns = await AddOnPrices(_db);
@@ -60,7 +70,6 @@ public class FormRequestsController : ControllerBase
             + (dto.FormRequestWishes ? addOns.GetValueOrDefault(InvitationAddOns.Wishes) : 0);
 
         var notes = dto.FormRequestNotes?.Trim();
-        var hall = dto.FormRequestHallName?.Trim();
 
         var r = new FormRequest
         {
@@ -68,12 +77,13 @@ public class FormRequestsController : ControllerBase
             FormRequestTemplateName = t.TemplateName,
             FormRequestCustomerName = name,
             FormRequestCustomerPhone = phone,
-            FormRequestEventType = eventType,
-            FormRequestOwnerNames = owners,
+            FormRequestValuesJson = JsonSerializer.Serialize(values),
+            FormRequestEventType = Cut(eventType, 60),
+            FormRequestOwnerNames = Cut(owners, 150),
             FormRequestEventDate = eventDate,
             FormRequestTimeFrom = time,
-            FormRequestHallName = string.IsNullOrEmpty(hall) ? null : hall,
-            FormRequestMapUrl = map,
+            FormRequestHallName = V("HallName") is { } hall ? Cut(hall, 150) : null,
+            FormRequestMapUrl = V("MapUrl"),
             FormRequestRsvp = dto.FormRequestRsvp,
             FormRequestWishes = dto.FormRequestWishes,
             FormRequestTotalPrice = total,
@@ -91,6 +101,8 @@ public class FormRequestsController : ControllerBase
 
         return StatusCode(201, new { ok = true });
     }
+
+    private static string Cut(string s, int max) => s.Length > max ? s[..max] : s;
 
     // أسعار الإضافتين (rsvp و wishes) من جدول الميزات
     internal static Task<Dictionary<string, decimal>> AddOnPrices(AppDbContext db) =>

@@ -2,8 +2,34 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, formatPrice, waNumber } from '../api';
 import { formatDate, timeAgo } from './orderUtils';
+import { FIELD_GROUPS, FIELD_META } from '../fieldMeta';
+
+// ترتيب الخانات زي الفورم
+const ORDER = FIELD_GROUPS.flatMap((g) => g.fields);
+
+function readValues(r) {
+    try {
+        const v = JSON.parse(r.formRequestValuesJson || '{}');
+        return Object.entries(v).sort(([a], [b]) => {
+            const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b);
+            return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+        });
+    } catch {
+        return [];
+    }
+}
 import { Button } from '../components/ui/button';
 import { Check, Plus, Undo2 } from 'lucide-react';
+
+function FieldRow({ label, value }) {
+    const isUrl = /^https:\/\//i.test(value);
+    return (
+        <>
+            <dt>{label}</dt>
+            <dd className="fr-val">{isUrl ? <a href={value} target="_blank" rel="noopener noreferrer">افتح الرابط</a> : value}</dd>
+        </>
+    );
+}
 
 // طلبات الفورم: المعلومات اللي بعتوها الزباين من /request
 export default function FormRequestsPage({ onCountChange }) {
@@ -78,11 +104,10 @@ export default function FormRequestsPage({ onCountChange }) {
                         <dt>الواتساب</dt>
                         <dd dir="ltr"><a href={`https://wa.me/${waNumber(r.formRequestCustomerPhone)}`} target="_blank" rel="noopener noreferrer">{r.formRequestCustomerPhone}</a></dd>
                         <dt>التصميم</dt><dd>{r.formRequestTemplateName}</dd>
-                        <dt>المناسبة</dt><dd>{r.formRequestEventType}</dd>
-                        <dt>الأسماء</dt><dd>{r.formRequestOwnerNames}</dd>
-                        <dt>التاريخ</dt><dd>{formatDate(r.formRequestEventDate)}{r.formRequestTimeFrom ? ` · ${r.formRequestTimeFrom}` : ''}</dd>
-                        {r.formRequestHallName && (<><dt>المكان</dt><dd>{r.formRequestHallName}</dd></>)}
-                        {r.formRequestMapUrl && (<><dt>الخريطة</dt><dd><a href={r.formRequestMapUrl} target="_blank" rel="noopener noreferrer">افتح الموقع 📍</a></dd></>)}
+                        <dt>التاريخ</dt><dd>{formatDate(r.formRequestEventDate)}</dd>
+                        {readValues(r).map(([k, v]) => (
+                            <FieldRow key={k} label={FIELD_META[k]?.label ?? k} value={v} />
+                        ))}
                         <dt>الإضافات</dt>
                         <dd>{[r.formRequestRsvp && 'تأكيد الحضور', r.formRequestWishes && 'التهاني'].filter(Boolean).join('، ') || 'بدون'}</dd>
                         <dt>الدفع</dt><dd>{r.formRequestPaymentMethod === 'Transfer' ? '🌍 حوالة' : 'CliQ'}</dd>
