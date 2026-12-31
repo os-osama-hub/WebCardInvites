@@ -1,48 +1,47 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { useCurrency } from '../currency';
-import { cn } from '../lib/utils';
 import { BRAND } from '../brand';
 import { copyText } from '../copyText';
-import { Check, Copy, Eye } from 'lucide-react';
 import { Button } from './ui/button';
-import { Dialog, DialogClose, DialogContent } from './ui/dialog';
-import { InstagramIcon } from './ui/brand-icons';
 
 // رابط المحادثة المباشرة على إنستغرام (إنستغرام ما بيسمح نعبّي الرسالة، فبننسخها للزبون)
 const IG_DM = `https://ig.me/m/${BRAND.instagramHandle.replace('@', '')}`;
 
 // نافذة "اختار": الرسالة جاهزة ومنسوخة، وزر بيفتح إنستغرام
-function ChooseDialog({ name, open, onOpenChange }) {
+function ChooseModal({ name, onClose }) {
     const message = `مرحبا، عجبني تصميم "${name}" وبدي أطلبه 🤍`;
     const [copied, setCopied] = useState(null); // null = لسا، true = انسخت، false = ما زبط
 
-    // ننسخ الرسالة لما تنفتح النافذة
+    // ننسخ الرسالة مرة وحدة لما تنفتح النافذة
     useEffect(() => {
-        if (open) copyText(message).then(setCopied);
-    }, [open, message]);
+        copyText(message).then(setCopied);
+    }, [message]);
+
+    useEffect(() => {
+        const onKey = (e) => e.key === 'Escape' && onClose();
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onClose]);
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                title={copied === false ? 'انسخ الرسالة وابعتلنا ياها' : 'نسخنا الرسالة'}
-                description="ابعتلنا ياها على إنستغرام وبنكمّل معك تفاصيل دعوتك."
-            >
-                <div className="mt-4 flex items-center gap-2 rounded-control border border-line bg-bg p-4">
-                    <span className="flex-1 text-body leading-8">{message}</span>
-                    <Button variant="outline" size="icon" aria-label="نسخ الرسالة" onClick={() => copyText(message).then(setCopied)}>
-                        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        <div className="cm-backdrop" onClick={onClose}>
+            <div className="cm-box choose-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+                <h3>{copied === false ? 'انسخ الرسالة وابعتلنا ياها 🤍' : 'انسخنا الرسالة ✓'}</h3>
+                <p className="hint">ابعتلنا ياها على إنستغرام وبنكمّل معك تفاصيل دعوتك.</p>
+                <div className="choose-msg">
+                    <span>{message}</span>
+                    <Button type="button" variant="outline" size="xs" onClick={() => copyText(message).then(setCopied)}>
+                        {copied ? '✓ منسوخة' : 'نسخ'}
                     </Button>
                 </div>
-                <div className="mt-6 grid grid-cols-2 gap-2">
-                    <DialogClose asChild><Button variant="outline">رجوع</Button></DialogClose>
-                    <Button asChild>
-                        <a href={IG_DM} target="_blank" rel="noopener noreferrer" onClick={() => onOpenChange(false)}>
-                            <InstagramIcon /> افتح إنستغرام
-                        </a>
-                    </Button>
+                <div className="cm-btns">
+                    <Button type="button" variant="outline" onClick={onClose}>رجوع</Button>
+                    <Button asChild variant="default"><a href={IG_DM} target="_blank" rel="noopener noreferrer" onClick={onClose}>
+                        افتح إنستغرام
+                    </a></Button>
                 </div>
-            </DialogContent>
-        </Dialog>
+            </div>
+        </div>
     );
 }
 
@@ -59,49 +58,45 @@ export default function DesignCard({ t }) {
     }, []);
 
     return (
-        <article className="flex flex-col overflow-hidden rounded-card border border-line bg-surface">
-            <a href={previewUrl} target="_blank" rel="noopener noreferrer"
-                className={cn('group relative block aspect-[3/4] overflow-hidden bg-cream', !loaded && 'animate-pulse')}>
+        <article className="dcard">
+            <a className={loaded ? 'dcard-img' : 'dcard-img shimmer'} href={previewUrl} target="_blank" rel="noopener noreferrer">
                 <img
                     ref={imgRef}
                     src={t.templatePreviewImageUrl}
                     alt={t.templateName}
                     loading="lazy"
                     decoding="async"
+                    className={loaded ? 'loaded' : ''}
                     onLoad={() => setLoaded(true)}
-                    className={cn('size-full object-cover transition-opacity duration-300', loaded ? 'opacity-100' : 'opacity-0')}
                 />
-                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-control bg-navy/80 px-2 py-1 text-small text-white opacity-0 transition-opacity group-hover:opacity-100">
-                    <Eye className="size-4" aria-hidden="true" /> معاينة
-                </span>
+                <span className="dcard-eye">👁️ معاينة</span>
             </a>
-            <div className="flex flex-1 flex-col p-4">
-                <span className="text-small text-text-muted">{t.templateCategory}</span>
-                <h3 className="m-0 text-body font-semibold text-text">{t.templateName}</h3>
-                <p className="mb-4 mt-1 text-small text-text-muted">من <b className="font-semibold text-text">{money(t.templateBasePrice)}</b></p>
-                <div className="mt-auto grid grid-cols-2 gap-2">
-                    <Button asChild variant="outline" size="sm">
-                        <a href={previewUrl} target="_blank" rel="noopener noreferrer">معاينة</a>
-                    </Button>
-                    <Button size="sm" onClick={() => setChoosing(true)}>اختار</Button>
+            <div className="dcard-body">
+                <span className="tag">{t.templateCategory}</span>
+                <h3>{t.templateName}</h3>
+                <p className="dcard-price">من <b>{money(t.templateBasePrice)}</b></p>
+                <div className="dcard-actions">
+                    <Button asChild variant="outline" size="sm" className="w-full"><a href={previewUrl} target="_blank" rel="noopener noreferrer">معاينة</a></Button>
+                    <Button type="button" className="w-full" variant="default" size="sm" onClick={() => setChoosing(true)}>اختار</Button>
                 </div>
             </div>
-            <ChooseDialog name={t.templateName} open={choosing} onOpenChange={setChoosing} />
+            {choosing && <ChooseModal name={t.templateName} onClose={() => setChoosing(false)} />}
         </article>
     );
 }
 
-// كرت فاضي وقت التحميل
+// كارت رمادي بيلمع وقت التحميل
 export function DesignCardSkeleton() {
     return (
-        <div className="overflow-hidden rounded-card border border-line bg-surface" aria-hidden="true">
-            <div className="aspect-[3/4] animate-pulse bg-cream" />
-            <div className="space-y-2 p-4">
-                <div className="h-4 w-1/3 animate-pulse rounded bg-cream" />
-                <div className="h-4 w-2/3 animate-pulse rounded bg-cream" />
-                <div className="grid grid-cols-2 gap-2 pt-2">
-                    <div className="h-11 animate-pulse rounded-control bg-cream" />
-                    <div className="h-11 animate-pulse rounded-control bg-cream" />
+        <div className="dcard" aria-hidden="true">
+            <div className="dcard-img shimmer" />
+            <div className="dcard-body">
+                <span className="sk-line shimmer" style={{ width: '35%' }} />
+                <span className="sk-line shimmer" style={{ width: '70%', height: 18 }} />
+                <span className="sk-line shimmer" style={{ width: '45%' }} />
+                <div className="dcard-actions">
+                    <span className="sk-btn shimmer" />
+                    <span className="sk-btn shimmer" />
                 </div>
             </div>
         </div>
