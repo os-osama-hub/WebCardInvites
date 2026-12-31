@@ -4,6 +4,9 @@ import { api, formatPrice } from '../api';
 import { copyText } from '../copyText';
 import InvitationFields, { checkFields, toBody } from './InvitationFields';
 import { StatusBadge, formatDateTime, whatsAppLink } from './orderUtils';
+import { Button } from '../components/ui/button';
+import { Eye, Pause, Pencil, Play, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { WhatsAppIcon } from '../components/ui/brand-icons';
 
 function CopyRow({ label, url }) {
     const [done, setDone] = useState(false);
@@ -11,13 +14,13 @@ function CopyRow({ label, url }) {
         <div className="inv-link">
             <span className="inv-link-label">{label}</span>
             <a href={url} target="_blank" rel="noopener noreferrer" dir="ltr">{url.replace(/^https?:\/\//, '')}</a>
-            <button type="button" className="copy-btn" onClick={() => copyText(url).then((ok) => {
+            <Button type="button" variant="outline" size="xs" onClick={() => copyText(url).then((ok) => {
                 if (!ok) return;
                 setDone(true);
                 setTimeout(() => setDone(false), 1500);
             })}>
                 {done ? '✓' : 'نسخ'}
-            </button>
+            </Button>
         </div>
     );
 }
@@ -125,8 +128,8 @@ export default function InvitationDetailsPage() {
                     </p>
                 )}
                 <div className="od-actions inv-actions">
-                    <a className="btn-wa" href={whatsAppLink(inv)} target="_blank" rel="noopener noreferrer">💬 ابعت الروابط للزبون على واتساب</a>
-                    <a className="btn-outline" href={`/api/admin/invitations/${inv.invitationId}/preview`} target="_blank" rel="noopener noreferrer">👁️ معاينة</a>
+                    <Button asChild variant="whatsapp"><a href={whatsAppLink(inv)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon aria-hidden="true" /> ابعت الروابط للزبون على واتساب</a></Button>
+                    <Button asChild variant="outline"><a href={`/api/admin/invitations/${inv.invitationId}/preview`} target="_blank" rel="noopener noreferrer"><Eye aria-hidden="true" /> معاينة</a></Button>
                 </div>
             </section>
 
@@ -140,9 +143,9 @@ export default function InvitationDetailsPage() {
                 )}
                 <div className="custom-up">
                     <input key={zipKey} type="file" accept=".zip" onChange={(e) => setZip(e.target.files?.[0] ?? null)} />
-                    <button type="button" className="btn-outline" disabled={!zip || busy} onClick={replaceFile}>
-                        {busy && zip ? 'جاري الرفع…' : inv.invitationHasFile ? '🔄 استبدال' : '⬆️ رفع'}
-                    </button>
+                    <Button type="button" variant="outline" disabled={!zip || busy} onClick={replaceFile}>
+                        {busy && zip ? 'جاري الرفع…' : inv.invitationHasFile ? <><RefreshCw aria-hidden="true" /> استبدال</> : <><Upload aria-hidden="true" /> رفع</>}
+                    </Button>
                 </div>
                 <p className="hint">الرابط بيضل نفسه، والحضور والتهاني ما بينمسحوا.</p>
             </section>
@@ -154,8 +157,8 @@ export default function InvitationDetailsPage() {
                     <>
                         <InvitationFields value={v} onChange={setV} originalSlug={inv.invitationSlug} />
                         <div className="cm-btns inv-edit-btns">
-                            <button type="button" className="btn-outline" disabled={busy} onClick={() => { setEditing(false); setError(''); }}>إلغاء</button>
-                            <button type="button" className="btn-approve" disabled={busy} onClick={saveEdit}>{busy ? 'جاري الحفظ…' : 'احفظ'}</button>
+                            <Button type="button" variant="outline" disabled={busy} onClick={() => { setEditing(false); setError(''); }}>إلغاء</Button>
+                            <Button type="button" variant="success" disabled={busy} onClick={saveEdit}>{busy ? 'جاري الحفظ…' : 'احفظ'}</Button>
                         </div>
                     </>
                 ) : (
@@ -167,7 +170,7 @@ export default function InvitationDetailsPage() {
                             <dt>الإضافات</dt>
                             <dd>{[inv.invitationRsvp && 'تأكيد الحضور', inv.invitationWishes && 'التهاني'].filter(Boolean).join('، ') || 'بدون'}</dd>
                         </dl>
-                        <button type="button" className="btn-outline" onClick={() => { setV(fromDto(inv)); setEditing(true); }}>✏️ تعديل</button>
+                        <Button type="button" variant="outline" onClick={() => { setV(fromDto(inv)); setEditing(true); }}><Pencil aria-hidden="true" /> تعديل</Button>
                     </>
                 )}
             </section>
@@ -175,11 +178,11 @@ export default function InvitationDetailsPage() {
             {/* ===== الحالة ===== */}
             <section className="box od-actions">
                 {active ? (
-                    <button className="btn-outline" type="button" disabled={busy} onClick={suspend}>⏸️ إيقاف الدعوة</button>
+                    <Button variant="outline" type="button" disabled={busy} onClick={suspend}><Pause aria-hidden="true" /> إيقاف الدعوة</Button>
                 ) : (
-                    <button className="btn-approve" type="button" disabled={busy} onClick={() => run(() => api.admin.activateInvitation(inv.invitationId))}>
-                        ▶️ تشغيل الدعوة
-                    </button>
+                    <Button variant="success" type="button" disabled={busy} onClick={() => run(() => api.admin.activateInvitation(inv.invitationId))}>
+                        <Play aria-hidden="true" /> تشغيل الدعوة
+                    </Button>
                 )}
                 {inv.invitationActivatedAt && <small className="hint">اشتغلت {formatDateTime(inv.invitationActivatedAt)}</small>}
             </section>
@@ -187,9 +190,9 @@ export default function InvitationDetailsPage() {
             {/* ===== حذف نهائي ===== */}
             <section className="box od-danger">
                 {!deleteOpen ? (
-                    <button type="button" className="link-btn danger" onClick={() => { setDeleteOpen(true); setDeleteCode(''); }}>
-                        🗑️ حذف الدعوة نهائياً
-                    </button>
+                    <Button type="button" className="text-[#b3412b]" variant="link" onClick={() => { setDeleteOpen(true); setDeleteCode(''); }}>
+                        <Trash2 aria-hidden="true" /> حذف الدعوة نهائياً
+                    </Button>
                 ) : (
                     <>
                         <h3>حذف الدعوة نهائياً</h3>
@@ -199,10 +202,10 @@ export default function InvitationDetailsPage() {
                         </p>
                         <input dir="ltr" value={deleteCode} placeholder={inv.invitationOrderNumber} onChange={(e) => setDeleteCode(e.target.value)} />
                         <div className="od-danger-btns">
-                            <button type="button" className="btn-outline" disabled={busy} onClick={() => setDeleteOpen(false)}>إلغاء</button>
-                            <button type="button" className="btn-danger" disabled={busy || deleteCode.trim().toUpperCase() !== inv.invitationOrderNumber.toUpperCase()} onClick={remove}>
+                            <Button type="button" variant="outline" disabled={busy} onClick={() => setDeleteOpen(false)}>إلغاء</Button>
+                            <Button type="button" variant="danger" disabled={busy || deleteCode.trim().toUpperCase() !== inv.invitationOrderNumber.toUpperCase()} onClick={remove}>
                                 {busy ? 'جاري الحذف…' : 'احذف نهائياً'}
-                            </button>
+                            </Button>
                         </div>
                     </>
                 )}

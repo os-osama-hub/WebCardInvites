@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
+import { Button } from '../components/ui/button';
+import { Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
 
 // حالة القسم عند الزبون
 function visibility(c) {
@@ -80,9 +82,9 @@ export default function CategoriesPage() {
             <form className="box cat-add" onSubmit={add}>
                 <input maxLength={50} value={newName} placeholder="اسم القسم، مثلاً: خطوبة"
                     onChange={(e) => setNewName(e.target.value)} />
-                <button className="btn-small" type="submit" disabled={adding || !newName.trim()}>
-                    {adding ? 'جاري الإضافة…' : '➕ إضافة قسم'}
-                </button>
+                <Button variant="outline" size="sm" type="submit" disabled={adding || !newName.trim()}>
+                    {adding ? 'جاري الإضافة…' : <><Plus aria-hidden="true" /> إضافة قسم</>}
+                </Button>
             </form>
 
             {/* ===== القائمة ===== */}
@@ -107,7 +109,7 @@ export default function CategoriesPage() {
                                         <input maxLength={50} value={editing.name} autoFocus
                                             onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                                             onKeyDown={(e) => { if (e.key === 'Enter') saveName(); if (e.key === 'Escape') setEditing(null); }} />
-                                        <button type="button" className="btn-small" disabled={busy || !editing.name.trim()} onClick={saveName}>حفظ</button>
+                                        <Button type="button" variant="outline" size="sm" disabled={busy || !editing.name.trim()} onClick={saveName}>حفظ</Button>
                                         <button type="button" className="link" onClick={() => setEditing(null)}>إلغاء</button>
                                     </div>
                                 ) : (
@@ -122,14 +124,14 @@ export default function CategoriesPage() {
 
                             {editing?.id !== c.categoryId && (
                                 <div className="cat-actions">
-                                    <button type="button" className="link-btn" disabled={busy}
-                                        onClick={() => setEditing({ id: c.categoryId, name: c.categoryName })}>✏️ تعديل</button>
-                                    <button type="button" className="link-btn" disabled={busy} onClick={() => toggle(c)}>
-                                        {c.categoryIsVisible ? '🙈 إخفاء' : '👁️ إظهار'}
-                                    </button>
+                                    <Button type="button" variant="link" disabled={busy}
+                                        onClick={() => setEditing({ id: c.categoryId, name: c.categoryName })}><Pencil aria-hidden="true" /> تعديل</Button>
+                                    <Button type="button" variant="link" disabled={busy} onClick={() => toggle(c)}>
+                                        {c.categoryIsVisible ? <><EyeOff aria-hidden="true" /> إخفاء</> : <><Eye aria-hidden="true" /> إظهار</>}
+                                    </Button>
                                     {c.categoryTemplatesCount === 0 && (
-                                        <button type="button" className="link-btn danger" disabled={busy}
-                                            onClick={() => setConfirmDelete(c)}>🗑️ حذف</button>
+                                        <Button type="button" className="text-[#b3412b]" variant="link" disabled={busy}
+                                            onClick={() => setConfirmDelete(c)}><Trash2 aria-hidden="true" /> حذف</Button>
                                     )}
                                 </div>
                             )}
@@ -145,10 +147,10 @@ export default function CategoriesPage() {
                         <h3>بدك تحذف قسم <b>{confirmDelete.categoryName}</b>؟</h3>
                         <p className="hint">القسم فاضي، فما في ولا تصميم بيتأثر.</p>
                         <div className="cm-btns">
-                            <button type="button" className="btn-outline" disabled={busyId != null} onClick={() => setConfirmDelete(null)}>إلغاء</button>
-                            <button type="button" className="btn-danger" disabled={busyId != null} onClick={remove}>
+                            <Button type="button" variant="outline" disabled={busyId != null} onClick={() => setConfirmDelete(null)}>إلغاء</Button>
+                            <Button type="button" variant="danger" disabled={busyId != null} onClick={remove}>
                                 {busyId != null ? 'جاري الحذف…' : 'احذف'}
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>

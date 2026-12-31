@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, toArabicNumber } from '../api';
+import { Button } from '../components/ui/button';
+import { Download, Eye, EyeOff } from 'lucide-react';
 
 const formatTime = (iso) =>
   new Date(iso).toLocaleString('ar-JO-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -114,7 +116,7 @@ export default function GuestsPanel({ token }) {
 
           <div className="guests-tools">
             <input type="search" placeholder="🔍 ابحث بالاسم" value={query} onChange={(e) => setQuery(e.target.value)} />
-            <a className="btn-small" href={`/api/orders/${token}/rsvps.csv`} download>⬇️ تحميل Excel</a>
+            <Button asChild variant="outline" size="sm"><a href={`/api/orders/${token}/rsvps.csv`} download><Download aria-hidden="true" /> تحميل Excel</a></Button>
           </div>
 
           {rsvp.rsvps.length === 0 && <p className="hint center">لسا ما حدا أكّد حضوره. شارك رابط الدعوة 🤍</p>}
@@ -170,9 +172,9 @@ export default function GuestsPanel({ token }) {
                 <p>{w.wishMessage}</p>
                 {!wishesHidden && (
                   <div className="w-actions">
-                    <button type="button" className="link-btn" onClick={() => toggleWish(w)}>
-                      {w.wishIsVisible ? '🙈 إخفاء من الدعوة' : '👁️ إظهار بالدعوة'}
-                    </button>
+                    <Button type="button" variant="link" onClick={() => toggleWish(w)}>
+                      {w.wishIsVisible ? <><EyeOff aria-hidden="true" /> إخفاء من الدعوة</> : <><Eye aria-hidden="true" /> إظهار بالدعوة</>}
+                    </Button>
                   </div>
                 )}
               </div>
@@ -201,12 +203,12 @@ export default function GuestsPanel({ token }) {
               </>
             )}
             <div className="cm-btns">
-              <button type="button" className="btn-outline" disabled={deleting} onClick={() => setConfirm(null)}>
+              <Button type="button" variant="outline" disabled={deleting} onClick={() => setConfirm(null)}>
                 إلغاء
-              </button>
-              <button type="button" className="btn-danger" disabled={deleting} onClick={confirmDelete}>
+              </Button>
+              <Button type="button" variant="danger" disabled={deleting} onClick={confirmDelete}>
                 {deleting ? 'جاري الحذف…' : 'احذف'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

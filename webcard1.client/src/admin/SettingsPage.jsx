@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
 import { api } from '../api';
 import NotificationsCard from './NotificationsCard';
+import { Button } from '../components/ui/button';
 export default function SettingsPage() {
     const [settings, setSettings] = useState([]);
     const [values, setValues] = useState({});
@@ -44,9 +45,9 @@ export default function SettingsPage() {
                             <input value={values[s.siteSettingKey] ?? ''}
                                 onChange={(e) => setValues({ ...values, [s.siteSettingKey]: e.target.value })} />
                         </label>
-                        <button type="button" className="btn-small" onClick={() => save(s.siteSettingKey)}>
+                        <Button type="button" variant="outline" size="sm" onClick={() => save(s.siteSettingKey)}>
                             {saved[s.siteSettingKey] ? '✓ انحفظ' : 'حفظ'}
-                        </button>
+                        </Button>
                     </div>
                 ))}
             </div>

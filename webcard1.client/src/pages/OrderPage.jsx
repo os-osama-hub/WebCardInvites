@@ -5,6 +5,7 @@ import { formatMoney } from '../currency';
 import { BRAND } from '../brand';
 import { copyText } from '../copyText';
 import GuestsPanel from './GuestsPanel';
+import { Button } from '../components/ui/button';
 
 // صفحة الزبون: رابط دعوته + قائمة الحضور والتهاني (الرابط بتبعته إنت من الأدمن)
 
@@ -20,9 +21,9 @@ function CopyButton({ text }) {
     }
 
     return (
-        <button type="button" className="copy-btn" onClick={copy}>
+        <Button type="button" variant="outline" size="xs" onClick={copy}>
             {done ? '✓ تم النسخ' : 'نسخ'}
-        </button>
+        </Button>
     );
 }
 
@@ -65,13 +66,13 @@ export default function OrderPage() {
                         <span>{o.orderInvitationUrl}</span>
                         <CopyButton text={o.orderInvitationUrl} />
                     </div>
-                    <a className="btn-primary" href={o.orderInvitationUrl} target="_blank" rel="noopener noreferrer">
+                    <Button asChild variant="default"><a href={o.orderInvitationUrl} target="_blank" rel="noopener noreferrer">
                         افتح الدعوة
-                    </a>
-                    <a className="btn-outline" target="_blank" rel="noopener noreferrer"
+                    </a></Button>
+                    <Button asChild variant="outline"><a target="_blank" rel="noopener noreferrer"
                         href={`https://wa.me/?text=${encodeURIComponent(o.orderInvitationUrl)}`}>
                         شاركها على الواتساب
-                    </a>
+                    </a></Button>
                 </section>
             )}
             {o.orderStatus === 'Active' && <GuestsPanel token={token} />}

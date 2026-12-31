@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { Button } from '../components/ui/button';
 
 export default function LoginPage({ onLogin }) {
     const [needsSetup, setNeedsSetup] = useState(false);
@@ -54,9 +55,9 @@ export default function LoginPage({ onLogin }) {
                     </label>
                 )}
 
-                <button className="btn-primary" type="submit" disabled={busy}>
+                <Button variant="default" type="submit" disabled={busy}>
                     {busy ? 'لحظة…' : needsSetup ? 'إنشاء الحساب' : 'دخول'}
-                </button>
+                </Button>
                 {error && <p className="form-error">{error}</p>}
             </form>
         </div>

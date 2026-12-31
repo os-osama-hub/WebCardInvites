@@ -2,6 +2,7 @@
 import { useCurrency } from '../currency';
 import { BRAND } from '../brand';
 import { copyText } from '../copyText';
+import { Button } from './ui/button';
 
 // رابط المحادثة المباشرة على إنستغرام (إنستغرام ما بيسمح نعبّي الرسالة، فبننسخها للزبون)
 const IG_DM = `https://ig.me/m/${BRAND.instagramHandle.replace('@', '')}`;
@@ -29,15 +30,15 @@ function ChooseModal({ name, onClose }) {
                 <p className="hint">ابعتلنا ياها على إنستغرام وبنكمّل معك تفاصيل دعوتك.</p>
                 <div className="choose-msg">
                     <span>{message}</span>
-                    <button type="button" className="copy-btn" onClick={() => copyText(message).then(setCopied)}>
+                    <Button type="button" variant="outline" size="xs" onClick={() => copyText(message).then(setCopied)}>
                         {copied ? '✓ منسوخة' : 'نسخ'}
-                    </button>
+                    </Button>
                 </div>
                 <div className="cm-btns">
-                    <button type="button" className="btn-outline" onClick={onClose}>رجوع</button>
-                    <a className="btn-primary choose-ig" href={IG_DM} target="_blank" rel="noopener noreferrer" onClick={onClose}>
+                    <Button type="button" variant="outline" onClick={onClose}>رجوع</Button>
+                    <Button asChild variant="default"><a href={IG_DM} target="_blank" rel="noopener noreferrer" onClick={onClose}>
                         افتح إنستغرام
-                    </a>
+                    </a></Button>
                 </div>
             </div>
         </div>
@@ -75,8 +76,8 @@ export default function DesignCard({ t }) {
                 <h3>{t.templateName}</h3>
                 <p className="dcard-price">من <b>{money(t.templateBasePrice)}</b></p>
                 <div className="dcard-actions">
-                    <a className="dbtn ghost" href={previewUrl} target="_blank" rel="noopener noreferrer">معاينة</a>
-                    <button type="button" className="dbtn" onClick={() => setChoosing(true)}>اختار</button>
+                    <Button asChild variant="outline" size="sm" className="w-full"><a href={previewUrl} target="_blank" rel="noopener noreferrer">معاينة</a></Button>
+                    <Button type="button" className="w-full" variant="default" size="sm" onClick={() => setChoosing(true)}>اختار</Button>
                 </div>
             </div>
             {choosing && <ChooseModal name={t.templateName} onClose={() => setChoosing(false)} />}

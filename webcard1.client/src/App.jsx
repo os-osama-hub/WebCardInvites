@@ -8,6 +8,7 @@ import SiteHeader from './components/SiteHeader';
 import SiteFooter from './components/SiteFooter';
 import WhatsAppFab from './components/WhatsAppFab';
 import ScrollManager from './components/ScrollManager';
+import { Button } from './components/ui/button';
 
 // روابط المحرر القديمة ← صفحة التصاميم (المحرر انلغى)
 function OldDesignRedirect() {
@@ -18,7 +19,7 @@ function NotFound() {
     return (
         <div className="empty">
             <h2>الصفحة مش موجودة</h2>
-            <a href="/" className="btn-outline">← الرئيسية</a>
+            <Button asChild variant="outline"><a href="/">← الرئيسية</a></Button>
         </div>
     );
 }

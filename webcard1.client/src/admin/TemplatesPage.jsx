@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatPrice } from '../api';
+import { Button } from '../components/ui/button';
+import { Eye, Pause, Pencil, Play } from 'lucide-react';
 
 export default function TemplatesPage() {
     const [templates, setTemplates] = useState([]);
@@ -167,9 +169,9 @@ export default function TemplatesPage() {
                     </label>
                 </div>
                 <p className="hint">الـ zip لازم يكون فيه index.html بأوله مباشرة (حدد الملفات نفسها واعملهم zip، مش المجلد).</p>
-                <button className="btn-primary" type="submit" disabled={uploading}>
+                <Button variant="default" type="submit" disabled={uploading}>
                     {uploading ? 'جاري الرفع…' : 'رفع التصميم'}
-                </button>
+                </Button>
 
                 {result && (
                     <div className="upload-result">
@@ -227,9 +229,9 @@ export default function TemplatesPage() {
                                         )}
 
                                         <div className="tpl-actions">
-                                            <button type="button" className="btn-small" disabled={saving} onClick={saveEdit}>
+                                            <Button type="button" variant="outline" size="sm" disabled={saving} onClick={saveEdit}>
                                                 {saving ? 'جاري الحفظ…' : 'حفظ'}
-                                            </button>
+                                            </Button>
                                             <button type="button" className="link" disabled={saving} onClick={() => setEditing(null)}>إلغاء</button>
                                         </div>
                                     </div>
@@ -256,17 +258,17 @@ export default function TemplatesPage() {
                                             {t.templateFeatureKeys.map((k) => <span key={k}>{k}</span>)}
                                         </div>
                                         <div className="tpl-actions">
-                                            <a className="link-btn" href={`/preview/${t.templateId}`} target="_blank" rel="noopener noreferrer">👁️ معاينة</a>
-                                            <button type="button" className="link-btn" onClick={() => {
+                                            <Button asChild variant="link"><a href={`/preview/${t.templateId}`} target="_blank" rel="noopener noreferrer"><Eye aria-hidden="true" /> معاينة</a></Button>
+                                            <Button type="button" variant="link" onClick={() => {
                                                 setEditResult(null);
                                                 setEditing({
                                                     id: t.templateId, name: t.templateName, categoryId: t.templateCategoryId ?? '', price: t.templateBasePrice,
                                                     locked: t.templateIsLocked, zip: null, cover: null,
                                                 });
-                                            }}>✏️ تعديل</button>
-                                            <button type="button" className="link-btn" onClick={() => toggle(t)}>
-                                                {t.templateIsActive ? '⏸️ إيقاف' : '▶️ تفعيل'}
-                                            </button>
+                                            }}><Pencil aria-hidden="true" /> تعديل</Button>
+                                            <Button type="button" variant="link" onClick={() => toggle(t)}>
+                                                {t.templateIsActive ? <><Pause aria-hidden="true" /> إيقاف</> : <><Play aria-hidden="true" /> تفعيل</>}
+                                            </Button>
                                         </div>
                                     </>
                                 )}

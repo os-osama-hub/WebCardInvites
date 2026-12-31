@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { convertJod, formatMoney } from '../currency';
+import { Button } from '../components/ui/button';
 
 function CurrencyRow({ c, onSaved }) {
     const [rate, setRate] = useState(String(c.currencyRatePerJod));
@@ -63,9 +64,9 @@ function CurrencyRow({ c, onSaved }) {
                     <small className="muted">العملة الأساسية</small>
                 ) : (
                     <>
-                        <button type="button" className="btn-primary sm" disabled={!dirty || saving} onClick={save}>
+                        <Button type="button" variant="default" disabled={!dirty || saving} onClick={save}>
                             {saving ? '…' : 'حفظ'}
-                        </button>
+                        </Button>
                         {msg && <small className="cur-msg">{msg}</small>}
                         <small className="cur-date">
                             آخر تحديث: {new Date(c.currencyUpdatedAt).toLocaleDateString('ar-JO-u-nu-latn')}
