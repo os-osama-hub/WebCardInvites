@@ -35,7 +35,7 @@ export default function SiteHeader() {
                             </Link>
                         </Button>
                     ) : (
-                        <Button asChild variant="navy" size="sm">
+                        <Button asChild variant="outline" size="sm">
                             <Link to="/designs">
                                 <span className="hidden sm:inline">تصفح التصاميم</span>
                                 <span className="sm:hidden">التصاميم</span>
