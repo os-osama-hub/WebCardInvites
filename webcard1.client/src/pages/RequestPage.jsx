@@ -5,6 +5,7 @@ import { useCurrency } from '../currency';
 import { useSiteSettings } from '../useSiteSettings';
 import { BRAND } from '../brand';
 import { copyText } from '../copyText';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { FIELD_GROUPS, FIELD_META, SYSTEM_FIELDS, VERSES } from '../fieldMeta';
 
@@ -12,6 +13,9 @@ import { FIELD_GROUPS, FIELD_META, SYSTEM_FIELDS, VERSES } from '../fieldMeta';
 // /request أو /request?design=4 (التصميم بيكون مختار)
 
 const ADD_ONS = ['rsvp', 'wishes'];
+
+// الفورم مقسوم لخطوات قصيرة
+const STEPS = ['التصميم ومعلوماتك', 'تفاصيل المناسبة', 'الإضافات والملاحظات', 'الدفع'];
 
 const EMPTY = {
     customerName: '',
@@ -85,6 +89,7 @@ export default function RequestPage() {
     const [pricing, setPricing] = useState([]);
     const [f, setF] = useState(EMPTY);
     const [values, setValues] = useState({}); // خانات التصميم
+    const [step, setStep] = useState(0);
     const setValue = (key, v) => setValues((prev) => ({ ...prev, [key]: v }));
     const [method, setMethod] = useState('Cliq');
     const [error, setError] = useState('');
@@ -171,10 +176,19 @@ export default function RequestPage() {
     }, [details]);
     const fieldKeys = groups.flatMap((g) => g.fields);
 
-    function check() {
-        if (!templateId) return 'اختار التصميم.';
-        if (f.customerName.trim().length < 2) return 'اكتب اسمك.';
-        if (f.customerPhone.replace(/\D/g, '').length < 9) return 'اكتب رقم واتساب صحيح.';
+    // فحص كل خطوة لحالها
+    function checkStep(i) {
+        if (i === 0) {
+            if (!templateId) return 'اختار التصميم.';
+            if (f.customerName.trim().length < 2) return 'اكتب اسمك.';
+            if (f.customerPhone.replace(/\D/g, '').length < 9) return 'اكتب رقم واتساب صحيح.';
+        }
+        if (i === 1) return checkDetails();
+        return '';
+    }
+
+    function checkDetails() {
+        if (!details) return 'استنّى لحد ما تنزل خانات التصميم.';
         if (!f.eventDate) return 'اختار تاريخ المناسبة.';
         if (f.eventDate < today) return 'تاريخ المناسبة لازم يكون بالمستقبل.';
         const missing = fieldKeys.find((k) => REQUIRED.includes(k) && !(values[k] ?? '').trim());
@@ -184,11 +198,21 @@ export default function RequestPage() {
         return '';
     }
 
-    function openConfirm(e) {
+    const check = () => [0, 1, 2, 3].map(checkStep).find(Boolean) || '';
+
+    function goTo(i) {
+        setStep(i);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // "التالي" بيفحص الخطوة الحالية، وبآخر خطوة بيفتح نافذة التأكيد
+    function next(e) {
         e.preventDefault();
-        const msg = check();
+        const msg = step < STEPS.length - 1 ? checkStep(step) : check();
         setError(msg);
-        if (!msg) setConfirming(true);
+        if (msg) return;
+        if (step < STEPS.length - 1) goTo(step + 1);
+        else setConfirming(true);
     }
 
     async function send() {
@@ -258,11 +282,14 @@ export default function RequestPage() {
                 );
             case 'image':
             case 'audio':
-                // الصور والأغاني بتنبعت على إنستغرام
+                // الصور والمقاطع الصوتية بتنبعت على إنستغرام
                 return (
                     <div className="fld wide" key={key}>
-                        {label}
-                        <p className="hint">ابعتيها إلنا على إنستغرام <span dir="ltr">{BRAND.instagramHandle}</span> بعد ما تبعتي الفورم.</p>
+                        {meta.type === 'image' && label}
+                        <p className="hint">
+                            {meta.type === 'image' ? 'ابعتي الصورة' : 'إذا بدك مقطع صوتي، ابعتيه'} إلنا على إنستغرام{' '}
+                            <span dir="ltr">{BRAND.instagramHandle}</span> بعد ما تبعتي الفورم.
+                        </p>
                     </div>
                 );
             case 'verse': {
@@ -328,7 +355,15 @@ export default function RequestPage() {
                 <p className="hint">عبّوا معلوماتكم، وإحنا بنجهّز الدعوة وبنبعتلكم الرابط.</p>
             </header>
 
-            <form onSubmit={openConfirm} noValidate>
+            {/* شريط الخطوات */}
+            <div className="rq-steps" aria-label={`الخطوة ${step + 1} من ${STEPS.length}`}>
+                <div className="rq-bars">
+                    {STEPS.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}
+                </div>
+                <p><b>الخطوة {step + 1} من {STEPS.length}</b> · {STEPS[step]}</p>
+            </div>
+
+            <form onSubmit={next} noValidate>
                 {/* فخ للبوتات: مخفي عن الناس */}
                 <input
                     type="text"
@@ -341,6 +376,8 @@ export default function RequestPage() {
                     aria-hidden="true"
                 />
 
+{step === 0 && (
+<>
                 <section className="box">
                     <h3>التصميم</h3>
                     <label className="fld">
@@ -390,6 +427,11 @@ export default function RequestPage() {
                     </div>
                 </section>
 
+</>
+)}
+
+{step === 1 && (
+<>
                 {/* ===== خانات التصميم (نفس المحرر القديم) ===== */}
                 {details ? (
                     <>
@@ -416,6 +458,11 @@ export default function RequestPage() {
                     <p className="hint">اختار التصميم وبتطلعلك خاناته.</p>
                 )}
 
+</>
+)}
+
+{step === 2 && (
+<>
                 {addOns.length > 0 && (
                     <section className="box">
                         <h3>الإضافات</h3>
@@ -445,6 +492,11 @@ export default function RequestPage() {
                     <p className="hint">اكتبوا ملاحظاتكم الخاصة: آية، جملة معيّنة، ألوان، أي تفصيلة بدكم ياها.</p>
                 </section>
 
+</>
+)}
+
+{step === 3 && (
+<>
                 <section className="box">
                     <h3>الدفع</h3>
                     <p className="hint">اختاروا الطريقة المناسبة إلكم، وحوّلوا المبلغ على هالمعلومات.</p>
@@ -523,15 +575,26 @@ export default function RequestPage() {
                     </div>
                 </section>
 
-                <div className="checkout">
+</>
+)}
+
+                {/* أزرار الخطوات + المجموع (والخطأ فوقهم عشان يبيّن دايماً) */}
+                <div className="rq-nav">
+                    {error && !confirming && <p className="form-error rq-error" role="alert">{error}</p>}
                     <div className="total">
                         <small>المجموع</small>
                         <b>{details ? money(total) : '—'}</b>
                     </div>
-                    <Button type="submit" variant="default">
-                        إرسال الطلب
-                    </Button>
-                    {error && !confirming && <p className="form-error">{error}</p>}
+                    <div className="rq-nav-btns">
+                        {step > 0 && (
+                            <Button variant="outline" onClick={() => { setError(''); goTo(step - 1); }}>
+                                <ArrowRight aria-hidden="true" /> رجوع
+                            </Button>
+                        )}
+                        <Button type="submit">
+                            {step < STEPS.length - 1 ? <>التالي <ArrowLeft aria-hidden="true" /></> : 'إرسال الطلب'}
+                        </Button>
+                    </div>
                 </div>
             </form>
 
